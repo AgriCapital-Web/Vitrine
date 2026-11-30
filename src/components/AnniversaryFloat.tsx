@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Tag, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-const PROMO_START = "2026-12-01";
+const PROMO_START = "2026-11-30";
 const PROMO_END = "2027-01-01";
 
 const copy = {
@@ -16,7 +16,9 @@ const copy = {
     cta: "Découvrir nos offres",
     close: "Fermer l’offre promotionnelle",
     open: "Découvrir la promotion de fin d’année AgriCapital",
-    note: "Offre valable jusqu’au 31 décembre 2026 à 23h59.",
+    referralTitle: "Vous êtes déjà client AgriCapital ?",
+    referral: "Parrainez 1 hectare et bénéficiez de 50 % de réduction.",
+    note: "Offre valable du 1er au 31 décembre 2026 à 23h59.",
   },
   en: {
     label: "Special offer",
@@ -28,7 +30,9 @@ const copy = {
     cta: "Explore our offers",
     close: "Close promotional offer",
     open: "Discover AgriCapital’s year-end promotion",
-    note: "Offer valid until December 31, 2026 at 11:59 p.m.",
+    referralTitle: "Already an AgriCapital client?",
+    referral: "Refer 1 hectare and benefit from a 50% discount.",
+    note: "Offer valid from December 1 to December 31, 2026 at 11:59 p.m.",
   },
   ar: {
     label: "عرض خاص",
@@ -40,7 +44,9 @@ const copy = {
     cta: "اكتشف عروضنا",
     close: "إغلاق العرض الترويجي",
     open: "اكتشف عرض نهاية العام من AgriCapital",
-    note: "العرض ساري حتى 31 ديسمبر 2026 الساعة 11:59 مساءً.",
+    referralTitle: "هل أنت بالفعل من عملاء AgriCapital؟",
+    referral: "أحِل هكتارًا واحدًا واستفد من تخفيض بنسبة 50٪.",
+    note: "العرض ساري من 1 إلى 31 ديسمبر 2026 الساعة 11:59 مساءً.",
   },
   es: {
     label: "Oferta especial",
@@ -52,7 +58,9 @@ const copy = {
     cta: "Descubrir nuestras ofertas",
     close: "Cerrar la oferta promocional",
     open: "Descubrir la promoción de fin de año de AgriCapital",
-    note: "Oferta válida hasta el 31 de diciembre de 2026 a las 23:59.",
+    referralTitle: "¿Ya es cliente de AgriCapital?",
+    referral: "Recomiende 1 hectárea y obtenga un 50 % de descuento.",
+    note: "Oferta válida del 1 al 31 de diciembre de 2026 a las 23:59.",
   },
   de: {
     label: "Sonderangebot",
@@ -64,7 +72,9 @@ const copy = {
     cta: "Angebote entdecken",
     close: "Angebot schließen",
     open: "Jahresendangebot von AgriCapital entdecken",
-    note: "Angebot gültig bis zum 31. Dezember 2026 um 23:59 Uhr.",
+    referralTitle: "Sind Sie bereits AgriCapital-Kunde?",
+    referral: "Empfehlen Sie 1 Hektar und erhalten Sie 50 % Rabatt.",
+    note: "Angebot gültig vom 1. bis 31. Dezember 2026 um 23:59 Uhr.",
   },
   zh: {
     label: "特别优惠",
@@ -76,7 +86,9 @@ const copy = {
     cta: "查看优惠",
     close: "关闭优惠信息",
     open: "了解 AgriCapital 年终优惠",
-    note: "优惠有效期至2026年12月31日23:59。",
+    referralTitle: "您已经是 AgriCapital 的客户吗？",
+    referral: "推荐 1 公顷，即可享受 50% 优惠。",
+    note: "优惠有效期为2026年12月1日至12月31日23:59。",
   },
 } as const;
 
@@ -183,6 +195,11 @@ export default function AnniversaryFloat() {
               <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <CalendarDays size={15} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span>{t.period}</span>
+              </div>
+
+              <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 dark:border-amber-900/70 dark:bg-amber-950/30">
+                <p className="text-xs font-extrabold text-emerald-950 dark:text-amber-100">{t.referralTitle}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-200">{t.referral}</p>
               </div>
 
               <a
