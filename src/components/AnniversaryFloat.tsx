@@ -17,7 +17,7 @@ const copy = {
     close: "Fermer l’offre promotionnelle",
     open: "Découvrir la promotion de fin d’année AgriCapital",
     referralTitle: "Vous êtes déjà client AgriCapital ?",
-    referral: "Parrainez 1 hectare et bénéficiez de 50 % de réduction.",
+    referral: "Parrainez un proche et bénéficiez de 50 % de réduction à l’hectare.",
     note: "Offre valable du 1er au 31 décembre 2026 à 23h59.",
   },
   en: {
@@ -31,7 +31,7 @@ const copy = {
     close: "Close promotional offer",
     open: "Discover AgriCapital’s year-end promotion",
     referralTitle: "Already an AgriCapital client?",
-    referral: "Refer 1 hectare and benefit from a 50% discount.",
+    referral: "Refer a friend and get 50% off per hectare.",
     note: "Offer valid from December 1 to December 31, 2026 at 11:59 p.m.",
   },
   ar: {
@@ -45,7 +45,7 @@ const copy = {
     close: "إغلاق العرض الترويجي",
     open: "اكتشف عرض نهاية العام من AgriCapital",
     referralTitle: "هل أنت بالفعل من عملاء AgriCapital؟",
-    referral: "أحِل هكتارًا واحدًا واستفد من تخفيض بنسبة 50٪.",
+    referral: "أحِل شخصًا تعرفه واستفد من تخفيض بنسبة 50٪ لكل هكتار.",
     note: "العرض ساري من 1 إلى 31 ديسمبر 2026 الساعة 11:59 مساءً.",
   },
   es: {
@@ -59,7 +59,7 @@ const copy = {
     close: "Cerrar la oferta promocional",
     open: "Descubrir la promoción de fin de año de AgriCapital",
     referralTitle: "¿Ya es cliente de AgriCapital?",
-    referral: "Recomiende 1 hectárea y obtenga un 50 % de descuento.",
+    referral: "Recomiende a un allegado y obtenga un 50 % de descuento por hectárea.",
     note: "Oferta válida del 1 al 31 de diciembre de 2026 a las 23:59.",
   },
   de: {
@@ -73,7 +73,7 @@ const copy = {
     close: "Angebot schließen",
     open: "Jahresendangebot von AgriCapital entdecken",
     referralTitle: "Sind Sie bereits AgriCapital-Kunde?",
-    referral: "Empfehlen Sie 1 Hektar und erhalten Sie 50 % Rabatt.",
+    referral: "Empfehlen Sie eine nahestehende Person und erhalten Sie 50 % Rabatt pro Hektar.",
     note: "Angebot gültig vom 1. bis 31. Dezember 2026 um 23:59 Uhr.",
   },
   zh: {
@@ -87,7 +87,7 @@ const copy = {
     close: "关闭优惠信息",
     open: "了解 AgriCapital 年终优惠",
     referralTitle: "您已经是 AgriCapital 的客户吗？",
-    referral: "推荐 1 公顷，即可享受 50% 优惠。",
+    referral: "推荐一位亲友，每公顷可享受 50% 优惠。",
     note: "优惠有效期为2026年12月1日至12月31日23:59。",
   },
 } as const;
