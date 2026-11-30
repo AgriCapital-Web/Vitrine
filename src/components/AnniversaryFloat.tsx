@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Tag, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-const PROMO_START = "2026-11-30";
+const PROMO_START = "2026-12-01";
 const PROMO_END = "2027-01-01";
 
 const copy = {
@@ -12,7 +12,7 @@ const copy = {
     intro: "Profitez de notre offre spéciale de fin d’année pour concrétiser votre ambition agricole.",
     standard: "sur le coût global, quelle que soit la superficie",
     large: "dès 10 hectares",
-    period: "Dès le 30 novembre et jusqu’au 31 décembre 2026",
+    period: "Du 1er au 31 décembre 2026",
     cta: "Découvrir nos offres",
     close: "Fermer l’offre promotionnelle",
     open: "Découvrir la promotion de fin d’année AgriCapital",
@@ -24,7 +24,7 @@ const copy = {
     intro: "Take advantage of our year-end offer and make your agricultural plans a reality.",
     standard: "off the total cost, whatever the area",
     large: "from 10 hectares",
-    period: "November 30 – December 31, 2026",
+    period: "December 1–31, 2026",
     cta: "Explore our offers",
     close: "Close promotional offer",
     open: "Discover AgriCapital’s year-end promotion",
@@ -36,7 +36,7 @@ const copy = {
     intro: "استفد من عرض نهاية العام لتحويل طموحك الزراعي إلى واقع.",
     standard: "خصم من التكلفة الإجمالية مهما كانت المساحة",
     large: "ابتداءً من 10 هكتارات",
-    period: "من 30 نوفمبر إلى 31 ديسمبر 2026",
+    period: "من 1 إلى 31 ديسمبر 2026",
     cta: "اكتشف عروضنا",
     close: "إغلاق العرض الترويجي",
     open: "اكتشف عرض نهاية العام من AgriCapital",
@@ -48,7 +48,7 @@ const copy = {
     intro: "Aproveche nuestra oferta de fin de año para hacer realidad su objetivo agrícola.",
     standard: "de descuento sobre el coste total, sin importar la superficie",
     large: "desde 10 hectáreas",
-    period: "Del 30 de noviembre al 31 de diciembre de 2026",
+    period: "Del 1 al 31 de diciembre de 2026",
     cta: "Descubrir nuestras ofertas",
     close: "Cerrar la oferta promocional",
     open: "Descubrir la promoción de fin de año de AgriCapital",
@@ -60,7 +60,7 @@ const copy = {
     intro: "Nutzen Sie unser Jahresendangebot und verwirklichen Sie Ihre landwirtschaftlichen Ziele.",
     standard: "Rabatt auf die Gesamtkosten, unabhängig von der Fläche",
     large: "ab 10 Hektar",
-    period: "Vom 30. November bis 31. Dezember 2026",
+    period: "Vom 1. bis 31. Dezember 2026",
     cta: "Angebote entdecken",
     close: "Angebot schließen",
     open: "Jahresendangebot von AgriCapital entdecken",
@@ -72,7 +72,7 @@ const copy = {
     intro: "把握年终优惠，让您的农业目标成为现实。",
     standard: "所有面积均可享总费用折扣",
     large: "10公顷起",
-    period: "2026年11月30日至12月31日",
+    period: "2026年12月1日至12月31日",
     cta: "查看优惠",
     close: "关闭优惠信息",
     open: "了解 AgriCapital 年终优惠",
