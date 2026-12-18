@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import DynamicNavigation from "@/components/DynamicNavigation";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
-import { ArrowRight, Search, Clock3, Newspaper } from "lucide-react";
+import { ArrowRight, Search, Clock3, Newspaper, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import "./newsroom-carousel.css";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +15,8 @@ const News = () => {
   const fr = language === "fr";
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const [featuredImageIndex, setFeaturedImageIndex] = useState(0);
+  const [featuredPlaying, setFeaturedPlaying] = useState(true);
 
   const labels = fr
     ? {
@@ -79,7 +82,15 @@ const News = () => {
   }, [data, category, query, language]);
 
   const featured = filtered[0];
+  const featuredImages = featured ? images(featured) : [];
   const remaining = featured ? filtered.slice(1) : [];
+
+  useEffect(() => { setFeaturedImageIndex(0); setFeaturedPlaying(true); }, [featured?.id]);
+  useEffect(() => {
+    if (!featuredPlaying || featuredImages.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setFeaturedImageIndex((index) => (index + 1) % featuredImages.length), 5200);
+    return () => window.clearInterval(timer);
+  }, [featuredPlaying, featuredImages.length, featured?.id]);
 
   return (
     <>
@@ -119,19 +130,27 @@ const News = () => {
           <>
             {featured && (
               <section className="site-container pb-12 sm:pb-16">
-                <Link to={`/new/${featured.slug}`} className="newsroom-feature group">
+                <article className="newsroom-feature group">
                   <div className="newsroom-feature-media">
-                    <img src={images(featured)[0] || "/placeholder.jpeg"} alt={title(featured)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
-                    <div className="newsroom-feature-shade" />
-                    <div className="newsroom-feature-label">{labels.featured}</div>
+                    <Link to={`/new/${featured.slug}`} className="newsroom-feature-image-link" aria-label={title(featured)}>
+                      <img src={featuredImages[featuredImageIndex] || "/placeholder.jpeg"} alt={title(featured)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
+                      <div className="newsroom-feature-shade" />
+                      <div className="newsroom-feature-label">{labels.featured}</div>
+                    </Link>
+                    {featuredImages.length > 1 && <div className="newsroom-feature-controls" onClick={(event) => event.stopPropagation()}>
+                      <button type="button" aria-label={fr ? "Image précédente" : "Previous image"} onClick={() => setFeaturedImageIndex((index) => (index - 1 + featuredImages.length) % featuredImages.length)}><ChevronLeft /></button>
+                      <span>{featuredImageIndex + 1} / {featuredImages.length}</span>
+                      <button type="button" aria-label={fr ? "Image suivante" : "Next image"} onClick={() => setFeaturedImageIndex((index) => (index + 1) % featuredImages.length)}><ChevronRight /></button>
+                      <button type="button" aria-label={featuredPlaying ? (fr ? "Mettre en pause" : "Pause") : (fr ? "Reprendre" : "Play")} onClick={() => setFeaturedPlaying((playing) => !playing)}>{featuredPlaying ? <Pause /> : <Play />}</button>
+                    </div>}
                   </div>
-                  <div className="newsroom-feature-copy">
+                  <Link to={`/new/${featured.slug}`} className="newsroom-feature-copy">
                     <div className="newsroom-meta"><span>{featured.category || "Actualité"}</span><i /> <span>{date(featured.published_at || featured.created_at)}</span><i /> <span><Clock3 className="inline h-3.5 w-3.5" /> {readingTime(featured)} {labels.min}</span></div>
                     <h2>{title(featured)}</h2>
                     <p>{excerpt(featured)}</p>
                     <span className="newsroom-readmore">{labels.read}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-                  </div>
-                </Link>
+                  </Link>
+                </article>
               </section>
             )}
 
