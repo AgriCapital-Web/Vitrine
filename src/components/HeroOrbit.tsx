@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import "./hero-orbit.css";
 
 type HeroOrbitProps = { images: string[] };
 
 export default function HeroOrbit({ images }: HeroOrbitProps) {
   const orbitImages = useMemo(
-    () => Array.from(new Set(images.filter((image) => /^(https?:\\/\\/|\\/)/.test(image)))).slice(0, 6),
+    () => Array.from(new Set(images.filter((image) => /^(https?:\/\/|\/)/.test(image)))).slice(0, 6),
     [images],
   );
   const [active, setActive] = useState(0);
