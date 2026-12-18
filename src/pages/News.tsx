@@ -81,9 +81,9 @@ const News = () => {
     });
   }, [data, category, query, language]);
 
-  const featured = filtered[0];
+  const featured = filtered.find((article: any) => article.is_featured) || filtered[0];
   const featuredImages = featured ? images(featured) : [];
-  const remaining = featured ? filtered.slice(1) : [];
+  const remaining = featured ? filtered.filter((article: any) => article.id !== featured.id) : [];
 
   useEffect(() => { setFeaturedImageIndex(0); setFeaturedPlaying(true); }, [featured?.id]);
   useEffect(() => {

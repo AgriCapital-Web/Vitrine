@@ -11,7 +11,7 @@ const tr={fr:{title:"Actualités",subtitle:"Ce qui se passe chez AgriCapital",mo
 
 const NewsSection=()=>{
  const {language}=useLanguage(); const t=tr[language as keyof typeof tr]||tr.fr; const [active,setActive]=useState(0);
- const {data=[]}=useQuery({queryKey:["news-section"],queryFn:async()=>{const {data,error}=await supabase.from("news").select("*").eq("is_published",true).order("published_at",{ascending:false}).limit(6);if(error)throw error;return data||[];}});
+ const {data=[]}=useQuery({queryKey:["news-section"],queryFn:async()=>{const {data,error}=await supabase.from("news").select("*").eq("is_published",true).order("is_featured",{ascending:false}).order("published_at",{ascending:false}).limit(6);if(error)throw error;return data||[];}});
  const articles=data as any[];
  const featured=articles.find(a=>a.is_featured)||articles[0];
  const images=useMemo(()=>{if(!featured)return[];const v=featured.images;const a=Array.isArray(v)?v:(typeof v==="string"?JSON.parse(v||"[]"):[]);return a.length?a:[featured.featured_image].filter(Boolean)},[featured]);
