@@ -5,6 +5,7 @@ import { useLanguage, Language } from "@/contexts/LanguageContext";
 import ContactCTA, { contactCtaLabel } from "@/components/ContactCTA";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
+import HeroOrbit from "@/components/HeroOrbit";
 
 import slide1 from "@/assets/nursery-pepiniere-daloa.jpg";
 import slide2 from "@/assets/founder-palm-field.jpg";
@@ -125,7 +126,7 @@ const Hero = () => {
       const { data, error } = await supabase
         .from("site_media")
         .select("url,name,alt_text_fr,alt_text_en")
-        .eq("category", "hero-terrain")
+        .in("category", ["hero-terrain", "gallery-featured"])
         .eq("type", "image")
         .eq("is_active", true)
         .eq("is_archived", false)
@@ -177,6 +178,7 @@ const Hero = () => {
         {slides.map((s, i) => <div key={s.image + i} aria-hidden={current !== i} className={`absolute inset-0 transition-opacity duration-1000 ${current === i ? "opacity-100" : "opacity-0"}`}>
           <img src={s.image} alt={t(s.title)} className={`absolute inset-0 h-full w-full object-cover object-center hero-slide-image ${current === i ? "hero-slide-image-active" : ""}`} loading={i === 0 ? "eager" : "lazy"} onError={e => { if (!e.currentTarget.src.endsWith("/inauguration/pepiniere-plants-palmier.webp")) e.currentTarget.src = "/inauguration/pepiniere-plants-palmier.webp"; }} />
         </div>)}
+        <HeroOrbit images={slides.map((item) => item.image)} />
         <div className="absolute inset-0 hero-shade" />
         <div className="site-container hero-stage-content relative flex flex-col justify-end py-8 sm:py-12">
           <div key={current} className="hero-content-active">
