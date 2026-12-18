@@ -10,6 +10,7 @@ import type { ErrorInfo, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import ScrollToTop from "@/components/ScrollToTop";
 import AnniversaryFloat from "@/components/AnniversaryFloat";
+import SeasonalCelebration from "@/components/SeasonalCelebration";
 import AIChatbot from "@/components/AIChatbot";
 import { isDataroomHost } from "@/lib/canonical-host";
 import PublicPageMotion from "@/components/PublicPageMotion";
@@ -236,6 +237,7 @@ const App = () => (
             <AppContent />
             <AIChatbot />
             <AnniversaryFloat />
+            <SeasonalCelebration />
           </BrowserRouter>
         </TooltipProvider>
       </LanguageProvider>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import footerLogo from "@/assets/logo-agricapital-footer.webp";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -8,6 +9,15 @@ const Footer = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+  const [copyrightYear, setCopyrightYear] = useState(() => Number(new Intl.DateTimeFormat("en", { timeZone: "Africa/Abidjan", year: "numeric" }).format(new Date())));
+
+  useEffect(() => {
+    const nextJanuary = Date.UTC(copyrightYear + 1, 0, 1, 0, 0, 0);
+    const timer = window.setTimeout(() => {
+      setCopyrightYear(Number(new Intl.DateTimeFormat("en", { timeZone: "Africa/Abidjan", year: "numeric" }).format(new Date())));
+    }, Math.max(1000, nextJanuary - Date.now() + 250));
+    return () => window.clearTimeout(timer);
+  }, [copyrightYear]);
 
   const scrollToSection = (id: string) => {
     const isHome = location.pathname === "/" || location.pathname === "/fr" || location.pathname === "/en";
@@ -99,7 +109,7 @@ const Footer = () => {
         </div>
 
         <div className="border-t border-primary-foreground/15 mt-12 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-primary-foreground/55 text-xs text-center md:text-left">© {new Date().getFullYear()} {t.footer.copyright}</p>
+          <p className="text-primary-foreground/55 text-xs text-center md:text-left">© {copyrightYear} {t.footer.copyright}</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a href="https://www.linkedin.com/company/agricapital-ci" target="_blank" rel="noopener noreferrer" aria-label="AgriCapital sur LinkedIn" className="inline-flex items-center gap-1.5 text-primary-foreground/80 hover:text-primary-foreground text-xs bg-primary-foreground/10 hover:bg-primary-foreground/15 px-3 py-1.5 rounded-full transition-colors">
               <Linkedin size={14} /> LinkedIn
