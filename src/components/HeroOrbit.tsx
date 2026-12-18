@@ -25,7 +25,7 @@ export default function HeroOrbit({ images }: HeroOrbitProps) {
           <div
             key={src}
             className={`hero-orbit-item ${active === index ? "is-active" : ""}`}
-            style={{ "--orbit-angle": `${(360 / orbitImages.length) * index}deg` } as React.CSSProperties}
+            style={{ "--orbit-angle": `${(360 / orbitImages.length) * index}deg`, "--orbit-angle-negative": `${-(360 / orbitImages.length) * index}deg` } as React.CSSProperties}
           >
             <img src={src} alt="" loading="lazy" />
           </div>
