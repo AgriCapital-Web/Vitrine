@@ -36,10 +36,21 @@ const SeasonalCelebration = () => {
     let scheduled = "";
     const check = () => {
       const active = abidjanCampaign();
-      if (!active) return;
+      if (!active) {
+        if (timer) window.clearTimeout(timer);
+        timer = undefined;
+        scheduled = "";
+        setOpen(false);
+        setCampaign(null);
+        return;
+      }
       const key = `agricapital-seasonal-${active.year}-${active.phase}`;
-      if (scheduled === key || wasShown(key)) return;
+      if (scheduled === key) return;
+      if (timer) window.clearTimeout(timer);
       scheduled = key;
+      setOpen(false);
+      setCampaign(null);
+      if (wasShown(key)) return;
       timer = window.setTimeout(() => {
         markShown(key);
         setCampaign(active);
@@ -47,7 +58,7 @@ const SeasonalCelebration = () => {
       }, 30000);
     };
     check();
-    const interval = window.setInterval(check, 60000);
+    const interval = window.setInterval(check, 1000);
     return () => {
       window.clearInterval(interval);
       if (timer) window.clearTimeout(timer);
