@@ -11,6 +11,7 @@ import SEOHead from "@/components/SEOHead";
 import ArticleJsonLD from "@/components/ArticleJsonLD";
 import { supabase } from "@/integrations/supabase/client";
 import PublicPageHero from "@/components/PublicPageHero";
+import { resolveSiteMediaUrl } from "@/lib/site-media";
 
 import nurseryPepiniere from "@/assets/nursery-pepiniere-daloa.jpg";
 import lancementTerrain from "@/assets/jalon-1.jpg";
@@ -127,7 +128,7 @@ const Evolution = () => {
 
   useEffect(() => {
     supabase.from("site_media").select("name,url,alt_text_fr,category").in("category", ["gallery", "gallery-featured"]).eq("type", "image").eq("is_active", true).then(({ data }) => {
-      setAdminPhotos((data || []).map((item) => ({ src: item.url, title: item.name, comment: item.alt_text_fr || "", featured: item.category === "gallery-featured" })));
+      setAdminPhotos((data || []).map((item) => ({ src: resolveSiteMediaUrl(item.url), title: item.name, comment: item.alt_text_fr || "", featured: item.category === "gallery-featured" })));
     });
   }, []);
 

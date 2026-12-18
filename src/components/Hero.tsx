@@ -6,6 +6,7 @@ import ContactCTA, { contactCtaLabel } from "@/components/ContactCTA";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import HeroOrbit from "@/components/HeroOrbit";
+import { resolveSiteMediaUrl } from "@/lib/site-media";
 
 import slide1 from "@/assets/nursery-pepiniere-daloa.jpg";
 import slide2 from "@/assets/founder-palm-field.jpg";
@@ -105,7 +106,7 @@ const eventSlides: Slide[] = [
 const fallbackSlides = [...slides, ...eventSlides];
 
 const dbFieldSlide = (url: string, name: string, altText: string | null): Slide => ({
-  image: url,
+  image: resolveSiteMediaUrl(url),
   eyebrow: L("Sur le terrain", "On the ground"),
   title: L(name || "AgriCapital — Sur le terrain", name || "AgriCapital — On the ground"),
   description: L(
