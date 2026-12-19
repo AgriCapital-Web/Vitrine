@@ -11,12 +11,12 @@ const tr={fr:{title:"Actualités",subtitle:"Ce qui se passe chez AgriCapital",mo
 
 const NewsSection=()=>{
  const {language}=useLanguage(); const t=tr[language as keyof typeof tr]||tr.fr; const [active,setActive]=useState(0);
- const {data=[]}=useQuery({queryKey:["news-section"],queryFn:async()=>{const {data,error}=await supabase.from("news").select("*").eq("is_published",true).order("is_featured",{ascending:false}).order("published_at",{ascending:false}).limit(6);if(error)throw error;return data||[];}});
+ const {data=[]}=useQuery({queryKey:["news-section"],queryFn:async()=>{const {data,error}=await supabase.from("news").select("*").eq("is_published",true).lte("published_at",new Date().toISOString()).order("is_featured",{ascending:false}).order("published_at",{ascending:false}).limit(6);if(error)throw error;return data||[];}});
  const articles=data as any[];
  const featured=articles.find(a=>a.is_featured)||articles[0];
- const images=useMemo(()=>{if(!featured)return[];const v=featured.images;const a=Array.isArray(v)?v:(typeof v==="string"?JSON.parse(v||"[]"):[]);return a.length?a:[featured.featured_image].filter(Boolean)},[featured]);
+ const media=useMemo(()=>{if(!featured)return[];try{const seq=Array.isArray(featured.media_sequence)?featured.media_sequence:JSON.parse(featured.media_sequence||"[]");if(Array.isArray(seq)&&seq.length)return seq.filter((item:any)=>item&&["image","video"].includes(item.type)&&typeof item.src==="string")}catch{}const raw=featured.images;const imgs=Array.isArray(raw)?raw:(typeof raw==="string"?JSON.parse(raw||"[]"):[]);const rawVideos=featured.videos;const vids=Array.isArray(rawVideos)?rawVideos:(typeof rawVideos==="string"?JSON.parse(rawVideos||"[]"):[]);return [...(imgs.length?imgs:[featured.featured_image].filter(Boolean)).map((src:string)=>({type:"image",src})),...vids.map((src:string)=>({type:"video",src}))]},[featured]);
  useEffect(()=>{setActive(0)},[featured?.id]);
- useEffect(()=>{if(images.length<2)return;const id=window.setInterval(()=>setActive(i=>(i+1)%images.length),4500);return()=>window.clearInterval(id)},[images.length]);
+ useEffect(()=>{if(media.length<2)return;const id=window.setInterval(()=>setActive(i=>(i+1)%media.length),4500);return()=>window.clearInterval(id)},[media.length]);
  const title=(a:any)=>a?.[`title_${language}`]||a?.title_fr||a?.title||"";
  const excerpt=(a:any)=>a?.[`excerpt_${language}`]||a?.excerpt_fr||"";
  const date=(d:string)=>new Date(d).toLocaleDateString(language==="fr"?"fr-FR":"en-US",{day:"numeric",month:"short",year:"numeric"});
@@ -27,10 +27,10 @@ const NewsSection=()=>{
    <Link to={`/actualites/${featured.slug}`} className="group block rounded-lg overflow-hidden border bg-card shadow-sm hover:shadow-xl transition-all duration-500">
     <div className="grid lg:grid-cols-[1.2fr_.8fr] min-h-[420px]">
       <div className="relative aspect-[16/10] lg:aspect-auto overflow-hidden bg-muted">
-       {images[active]&&<img src={images[active]} alt={title(featured)} className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.02]" onError={e=>e.currentTarget.src="/placeholder.jpeg"}/>}
+       {media[active]?.type==="video"?<video src={media[active]?.src} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover"/>:media[active]?.src&&<img src={media[active].src} alt={title(featured)} className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.02]" onError={e=>e.currentTarget.src="/placeholder.jpeg"/>}
        <div className="absolute inset-0 bg-gradient-to-t from-cinema/65 via-cinema/10 to-transparent"/>
-       <div className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 text-cinema-foreground"><Badge className="bg-cinema/45 text-cinema-foreground border-cinema-foreground/20">{t.featured}</Badge><span className="text-sm">{active+1}/{Math.max(images.length,1)}</span></div>
-       {images.length>1&&<div className="absolute top-1/2 -translate-y-1/2 inset-x-3 flex justify-between pointer-events-none"><button aria-label="Previous" className="pointer-events-auto rounded-full bg-cinema/45 text-cinema-foreground p-2" onClick={e=>{e.preventDefault();e.stopPropagation();setActive(i=>(i-1+images.length)%images.length)}}><ChevronLeft/></button><button aria-label="Next" className="pointer-events-auto rounded-full bg-cinema/45 text-cinema-foreground p-2" onClick={e=>{e.preventDefault();e.stopPropagation();setActive(i=>(i+1)%images.length)}}><ChevronRight/></button></div>}
+       <div className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 text-cinema-foreground"><Badge className="bg-cinema/45 text-cinema-foreground border-cinema-foreground/20">{t.featured}</Badge><span className="text-sm">{active+1}/{Math.max(media.length,1)}</span></div>
+       {media.length>1&&<div className="absolute top-1/2 -translate-y-1/2 inset-x-3 flex justify-between pointer-events-none"><button aria-label="Previous" className="pointer-events-auto rounded-full bg-cinema/45 text-cinema-foreground p-2" onClick={e=>{e.preventDefault();e.stopPropagation();setActive(i=>(i-1+media.length)%media.length)}}><ChevronLeft/></button><button aria-label="Next" className="pointer-events-auto rounded-full bg-cinema/45 text-cinema-foreground p-2" onClick={e=>{e.preventDefault();e.stopPropagation();setActive(i=>(i+1)%media.length)}}><ChevronRight/></button></div>}
       </div>
       <div className="p-7 md:p-10 flex flex-col justify-center">
        <div className="flex items-center gap-3 text-sm text-muted-foreground mb-5"><Calendar className="w-4 h-4"/>{date(featured.published_at||featured.created_at)}{featured.views_count>0&&<><Eye className="w-4 h-4 ml-2"/>{featured.views_count} {t.views}</>}</div>
