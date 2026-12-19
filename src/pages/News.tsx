@@ -98,9 +98,9 @@ const News = () => {
   useEffect(() => { setFeaturedImageIndex(0); setFeaturedPlaying(true); }, [featured?.id]);
   useEffect(() => {
     if (!featuredPlaying || featuredMedia.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setFeaturedImageIndex((index) => (index + 1) % featuredImages.length), 5200);
+    const timer = window.setInterval(() => setFeaturedImageIndex((index) => (index + 1) % featuredMedia.length), 5200);
     return () => window.clearInterval(timer);
-  }, [featuredPlaying, featuredImages.length, featured?.id]);
+  }, [featuredPlaying, featuredMedia.length, featured?.id]);
 
   return (
     <>
@@ -147,10 +147,10 @@ const News = () => {
                       <div className="newsroom-feature-shade" />
                       <div className="newsroom-feature-label">{labels.featured}</div>
                     </Link>
-                    {featuredImages.length > 1 && <div className="newsroom-feature-controls" onClick={(event) => event.stopPropagation()}>
-                      <button type="button" aria-label={fr ? "Image précédente" : "Previous image"} onClick={() => setFeaturedImageIndex((index) => (index - 1 + featuredImages.length) % featuredImages.length)}><ChevronLeft /></button>
-                      <span>{featuredImageIndex + 1} / {featuredImages.length}</span>
-                      <button type="button" aria-label={fr ? "Image suivante" : "Next image"} onClick={() => setFeaturedImageIndex((index) => (index + 1) % featuredImages.length)}><ChevronRight /></button>
+                    {featuredMedia.length > 1 && <div className="newsroom-feature-controls" onClick={(event) => event.stopPropagation()}>
+                      <button type="button" aria-label={fr ? "Image précédente" : "Previous image"} onClick={() => setFeaturedImageIndex((index) => (index - 1 + featuredMedia.length) % featuredMedia.length)}><ChevronLeft /></button>
+                      <span>{featuredImageIndex + 1} / {featuredMedia.length}</span>
+                      <button type="button" aria-label={fr ? "Image suivante" : "Next image"} onClick={() => setFeaturedImageIndex((index) => (index + 1) % featuredMedia.length)}><ChevronRight /></button>
                       <button type="button" aria-label={featuredPlaying ? (fr ? "Mettre en pause" : "Pause") : (fr ? "Reprendre" : "Play")} onClick={() => setFeaturedPlaying((playing) => !playing)}>{featuredPlaying ? <Pause /> : <Play />}</button>
                     </div>}
                   </div>
