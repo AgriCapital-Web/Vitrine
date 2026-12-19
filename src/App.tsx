@@ -161,7 +161,6 @@ const AppContent = () => {
         <Route path="/es" element={<HomePage />} />
         <Route path="/de" element={<HomePage />} />
         <Route path="/zh" element={<HomePage />} />
-        <Route path="/:lang/:section" element={<HomePage />} />
 
         {/* Admin — vitrine focused */}
         <Route path="/admin" element={<AdminLogin />} />
