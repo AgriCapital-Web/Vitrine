@@ -2,17 +2,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { usePageTracking } from "@/hooks/usePageTracking";
-import { Component, lazy, Suspense, useEffect } from "react";
+import { Component, lazy, Suspense } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import ScrollToTop from "@/components/ScrollToTop";
 import AnniversaryFloat from "@/components/AnniversaryFloat";
 import SeasonalCelebration from "@/components/SeasonalCelebration";
 import AIChatbot from "@/components/AIChatbot";
-import { isDataroomHost } from "@/lib/canonical-host";
 import PublicPageMotion from "@/components/PublicPageMotion";
 
 import HomePage from "./pages/HomePage";
@@ -37,10 +36,6 @@ const OffrePage = lazy(() => import("./pages/OffrePage"));
 const Partenariats = lazy(() => import("./pages/Partenariats"));
 const TreasurePage = lazy(() => import("./pages/TreasurePage"));
 
-const Dataroom = lazy(() => import("./pages/Dataroom"));
-const DataroomVault = lazy(() => import("./pages/DataroomVault"));
-const AdminDataroom = lazy(() => import("./pages/admin/AdminDataroom"));
-const AdminDataroomLinks = lazy(() => import("./pages/admin/AdminDataroomLinks"));
 const AdminBrokenImages = lazy(() => import("./pages/admin/AdminBrokenImages"));
 
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
@@ -102,16 +97,6 @@ const LoadingFallback = () => (
 
 const AppContent = () => {
   usePageTracking();
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isDataroomHost()) return;
-    if (location.pathname === "/" || location.pathname === "/index.html" || location.pathname === "/data") {
-      navigate("/dataroom", { replace: true });
-    }
-  }, [location.pathname, navigate]);
-
   return (
     <Suspense fallback={<LoadingFallback />}>
       <PublicPageMotion />
@@ -159,15 +144,6 @@ const AppContent = () => {
         <Route path="/partenariats" element={<Partenariats />} />
         <Route path="/partnerships" element={<Partenariats />} />
 
-        {/* AgriCapital Cloud — Data Room */}
-        <Route path="/data" element={<Dataroom />} />
-        <Route path="/data/vault" element={<DataroomVault />} />
-        <Route path="/cloud" element={<Dataroom />} />
-        <Route path="/agricapital-cloud" element={<Dataroom />} />
-        <Route path="/dataroom" element={<Dataroom />} />
-        <Route path="/dataroom/vault" element={<DataroomVault />} />
-        <Route path="/admin/dataroom" element={<AdminDataroom />} />
-        <Route path="/admin/dataroom-links" element={<AdminDataroomLinks />} />
         <Route path="/admin/broken-images" element={<AdminBrokenImages />} />
 
         {/* English aliases */}
