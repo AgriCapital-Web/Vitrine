@@ -60,7 +60,7 @@ export default async function handler(req: any, res: any) {
   if (!slug) return res.status(400).send("Missing slug");
 
   const response = await fetch(
-    SUPABASE_URL + "/rest/v1/news?select=*&slug=eq." + encodeURIComponent(slug) + "&is_published=eq.true&limit=1",
+    SUPABASE_URL + "/rest/v1/news?select=*&slug=eq." + encodeURIComponent(slug) + "&is_published=eq.true&published_at=lte.2026-12-19T02%3A12%3A49.785Z&limit=1",
     { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` }, signal: AbortSignal.timeout(8000), cache: "no-store" },
   );
 
