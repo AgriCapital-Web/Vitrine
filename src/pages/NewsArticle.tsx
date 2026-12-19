@@ -76,6 +76,16 @@ const NewsArticle = () => {
     }
   }, [article]);
 
+  const mediaSequence = useMemo(() => {
+    if (!article) return [];
+    try {
+      const sequence = Array.isArray(article.media_sequence) ? article.media_sequence : JSON.parse(article.media_sequence || "[]");
+      const valid = Array.isArray(sequence) ? sequence.filter((item: any) => item && (item.type === "image" || item.type === "video") && typeof item.src === "string") : [];
+      if (valid.length) return valid;
+    } catch {}
+    return [...images.map((src: string) => ({ type: "image", src })), ...videos.map((src: string) => ({ type: "video", src }))];
+  }, [article, images, videos]);
+
   const title = (field: string, item: any = article) =>
     item?.[`${field}_${language}`] || item?.[`${field}_fr`] || item?.[field] || "";
 
@@ -137,10 +147,10 @@ const NewsArticle = () => {
   }, [article]);
 
   useEffect(() => {
-    if (images.length < 2 || filmPaused || galleryOpen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setGalleryIndex((i) => (i + 1) % images.length), 6500);
+    if (mediaSequence.length < 2 || filmPaused || galleryOpen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setGalleryIndex((i) => (i + 1) % mediaSequence.length), 6500);
     return () => window.clearInterval(id);
-  }, [images.length, filmPaused, galleryOpen]);
+  }, [mediaSequence.length, filmPaused, galleryOpen]);
 
   useEffect(() => { setGalleryIndex(0); setFilmPaused(false); }, [slug]);
 
@@ -212,8 +222,8 @@ const NewsArticle = () => {
     ],
   });
 
-  const previous = () => setGalleryIndex((i) => (i - 1 + images.length) % images.length);
-  const next = () => setGalleryIndex((i) => (i + 1) % images.length);
+  const previous = () => setGalleryIndex((i) => (i - 1 + mediaSequence.length) % mediaSequence.length);
+  const next = () => setGalleryIndex((i) => (i + 1) % mediaSequence.length);
 
   const registerShare = async () => {
     try {
@@ -259,10 +269,10 @@ const NewsArticle = () => {
 
     <main className="news-article-page min-h-screen overflow-x-hidden pt-[72px]">
       <section className="site-container pt-5 sm:pt-7 lg:pt-9">
-        {images.length > 0 ? (
+        {mediaSequence.length > 0 ? (
           <div className={`article-cinematic-hero group ${filmPaused ? "film-paused" : ""}`}>
-            {images.map((image: string, index: number) => <div key={`${image}-${index}`} aria-hidden={index !== galleryIndex} className={`article-film-frame ${index === galleryIndex ? "is-active" : ""}`}>
-              <img src={image} alt={title("title")} className="article-cinematic-hero-image" loading={index === 0 ? "eager" : "lazy"} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
+            {mediaSequence.map((media: any, index: number) => <div key={`${media.src}-${index}`} aria-hidden={index !== galleryIndex} className={`article-film-frame ${index === galleryIndex ? "is-active" : ""}`}>
+              {media.type === "video" ? <video src={media.src} className="article-cinematic-hero-image" autoPlay muted loop playsInline preload="metadata" /> : <img src={media.src} alt={media.alt || title("title")} className="article-cinematic-hero-image" loading={index === 0 ? "eager" : "lazy"} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
             </div>)}
             <div className="article-cinematic-hero-shade" />
             <div className="article-cinematic-hero-top">
@@ -307,13 +317,13 @@ const NewsArticle = () => {
                   <Share2 className="h-4 w-4" />
                   <span>{fr ? "Partager" : "Share"}</span>
                 </Button>
-                <Button variant="ghost" size="icon" className="article-glass-icon" onClick={() => setGalleryOpen(true)} aria-label="Agrandir les photos" title="Agrandir les photos"><Expand /></Button>
-                {images.length > 1 && (
+                <Button variant="ghost" size="icon" className="article-glass-icon" onClick={() => setGalleryOpen(true)} aria-label="Agrandir les médias" title="Agrandir les médias"><Expand /></Button>
+                {mediaSequence.length > 1 && (
                   <div className="article-glass-control">
-                    <span>{galleryIndex + 1} / {images.length}</span>
+                    <span>{galleryIndex + 1} / {mediaSequence.length}</span>
                   </div>
                 )}
-                {images.length > 1 && <>
+                {mediaSequence.length > 1 && <>
                   <Button variant="ghost" size="icon" className="article-glass-icon" onClick={previous} aria-label="Image précédente" title="Image précédente"><ChevronLeft /></Button>
                   <Button variant="ghost" size="icon" className="article-glass-icon" onClick={() => setFilmPaused(p => !p)} aria-label={filmPaused ? "Reprendre le film" : "Mettre le film en pause"} title={filmPaused ? "Reprendre" : "Pause"}>{filmPaused ? <Play /> : <Pause />}</Button>
                   <Button variant="ghost" size="icon" className="article-glass-icon" onClick={next} aria-label="Image suivante" title="Image suivante"><ChevronRight /></Button>
@@ -330,11 +340,11 @@ const NewsArticle = () => {
           </div>
         )}
 
-        {images.length > 1 && (
+        {mediaSequence.length > 1 && (
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            {images.map((img: string, i: number) => (
-              <Button variant="ghost" key={`${img}-${i}`} aria-label={`Voir la photo ${i + 1}`} aria-pressed={i === galleryIndex} onClick={() => setGalleryIndex(i)} className={`h-14 w-20 p-0 shrink-0 overflow-hidden rounded-lg border-2 ${i === galleryIndex ? "border-accent" : "border-transparent opacity-65"}`}>
-                <img src={img} alt={`${title("title")} — ${i + 1}`} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
+            {mediaSequence.map((media: any, i: number) => (
+              <Button variant="ghost" key={`${media.src}-${i}`} aria-label={`Voir le média ${i + 1}`} aria-pressed={i === galleryIndex} onClick={() => setGalleryIndex(i)} className={`h-14 w-20 p-0 shrink-0 overflow-hidden rounded-lg border-2 ${i === galleryIndex ? "border-accent" : "border-transparent opacity-65"}`}>
+                {media.type === "video" ? <video src={media.src} muted preload="metadata" className="h-full w-full object-cover" /> : <img src={media.src} alt={media.alt || `${title("title")} — ${i + 1}`} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
               </Button>
             ))}
           </div>
@@ -352,20 +362,6 @@ const NewsArticle = () => {
         </aside>
       </section>
 
-      {videos.length > 0 && (
-        <section className="site-container pb-14">
-          <div className="border-t border-border/70 pt-10">
-            <p className="newsroom-kicker"><span />{fr ? "À voir" : "Watch"}</p>
-            <div className="mt-5 grid gap-5 lg:grid-cols-2">
-              {videos.map((video: string, i: number) => (
-                <video key={i} controls preload="metadata" poster={images[0]} className="w-full max-h-[70vh] rounded-lg bg-cinema">
-                  <source src={video} />
-                </video>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {related.length > 0 && (
         <section className="site-container border-t border-border/70 py-14 sm:py-20">
@@ -411,11 +407,11 @@ const NewsArticle = () => {
       <DialogContent className="max-w-[96vw] max-h-[96vh] border-0 bg-cinema p-2">
         <div className="relative flex min-h-[65vh] items-center justify-center">
           <Button variant="ghost" size="icon" aria-label="Fermer la galerie" className="absolute right-2 top-2 z-10 text-cinema-foreground" onClick={() => setGalleryOpen(false)}><X /></Button>
-          {images.length > 1 && <>
-            <Button variant="ghost" size="icon" aria-label="Photo précédente" className="absolute left-2 z-10 text-cinema-foreground" onClick={previous}><ChevronLeft className="h-8 w-8" /></Button>
-            <Button variant="ghost" size="icon" aria-label="Photo suivante" className="absolute right-2 z-10 text-cinema-foreground" onClick={next}><ChevronRight className="h-8 w-8" /></Button>
+          {mediaSequence.length > 1 && <>
+            <Button variant="ghost" size="icon" aria-label="Média précédent" className="absolute left-2 z-10 text-cinema-foreground" onClick={previous}><ChevronLeft className="h-8 w-8" /></Button>
+            <Button variant="ghost" size="icon" aria-label="Média suivant" className="absolute right-2 z-10 text-cinema-foreground" onClick={next}><ChevronRight className="h-8 w-8" /></Button>
           </>}
-          <img src={images[galleryIndex]} alt={`${title("title")} — ${galleryIndex + 1}`} className="max-h-[88vh] max-w-full object-contain" onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
+          {mediaSequence[galleryIndex]?.type === "video" ? <video src={mediaSequence[galleryIndex]?.src} controls autoPlay className="max-h-[88vh] max-w-full object-contain" /> : <img src={mediaSequence[galleryIndex]?.src} alt={`${title("title")} — ${galleryIndex + 1}`} className="max-h-[88vh] max-w-full object-contain" onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
         </div>
       </DialogContent>
     </Dialog>
