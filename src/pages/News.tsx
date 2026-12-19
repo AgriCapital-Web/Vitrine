@@ -47,7 +47,7 @@ const News = () => {
   const { data = [], isLoading } = useQuery({
     queryKey: ["news-page-v4"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("news").select("*").eq("is_published", true).order("published_at", { ascending: false }).limit(80);
+      const { data, error } = await supabase.from("news").select("*").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(80);
       if (error) throw error;
       return data || [];
     },
