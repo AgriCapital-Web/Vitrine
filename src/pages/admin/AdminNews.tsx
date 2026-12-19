@@ -133,7 +133,7 @@ const AdminNews = () => {
     content_fr: "", content_en: "", content_ar: "", content_es: "", content_de: "", content_zh: "",
     excerpt_fr: "", excerpt_en: "", excerpt_ar: "", excerpt_es: "", excerpt_de: "", excerpt_zh: "",
     featured_image: "", images: [] as string[], videos: [] as string[],
-    category: "general", is_published: false, is_featured: false, author: "AgriCapital"
+    category: "general", is_published: false, is_featured: false, author: "AgriCapital", published_at: ""
   });
 
   const { data: news, isLoading } = useQuery({
@@ -156,7 +156,7 @@ const AdminNews = () => {
         slug,
         images: data.images,
         videos: data.videos,
-        published_at: data.is_published ? (editingArticle?.published_at || new Date().toISOString()) : null
+        published_at: data.is_published ? (data.published_at ? new Date(data.published_at).toISOString() : (editingArticle?.published_at || new Date().toISOString())) : null
       };
       if (editingArticle) {
         const { error } = await supabase.from("news").update(payload).eq("id", editingArticle.id);
@@ -425,7 +425,8 @@ const AdminNews = () => {
       featured_image: a.featured_image || "",
       images: parseMediaArray(a.images),
       videos: parseMediaArray(a.videos),
-      category: a.category, is_published: a.is_published, is_featured: a.is_featured, author: a.author
+      category: a.category, is_published: a.is_published, is_featured: a.is_featured, author: a.author,
+      published_at: a.published_at ? new Date(new Date(a.published_at).getTime() - new Date(a.published_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""
     });
     setIsDialogOpen(true);
   };
@@ -836,10 +837,15 @@ const AdminNews = () => {
                     </div>
                   </div>
                   <div className="space-y-4 pt-4 border-t">
+                    <div className="space-y-2">
+                      <Label>Date et heure de publication</Label>
+                      <Input type="datetime-local" value={formData.published_at} onChange={(e) => setFormData({ ...formData, published_at: e.target.value })} />
+                      <p className="text-xs text-muted-foreground">Laissez vide pour publier immédiatement. Une date future programme automatiquement la mise en ligne.</p>
+                    </div>
                     <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                       <div>
-                        <Label className="text-sm font-medium">Publier immédiatement</Label>
-                        <p className="text-xs text-muted-foreground">Visible sur le site</p>
+                        <Label className="text-sm font-medium">Publier / programmer</Label>
+                        <p className="text-xs text-muted-foreground">La publication sera visible à la date choisie.</p>
                       </div>
                       <Switch checked={formData.is_published}
                         onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })} />
