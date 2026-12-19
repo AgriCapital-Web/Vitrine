@@ -65,6 +65,16 @@ const News = () => {
     } catch { return [a?.featured_image].filter(Boolean); }
   };
 
+  const mediaSequence = (a: any) => {
+    try {
+      const sequence = Array.isArray(a?.media_sequence) ? a.media_sequence : JSON.parse(a?.media_sequence || "[]");
+      const valid = Array.isArray(sequence) ? sequence.filter((item: any) => item && (item.type === "image" || item.type === "video") && typeof item.src === "string") : [];
+      if (valid.length) return valid;
+    } catch {}
+    const videos = (() => { try { return Array.isArray(a?.videos) ? a.videos : JSON.parse(a?.videos || "[]"); } catch { return []; } })();
+    return [...images(a).map((src) => ({ type: "image", src })), ...videos.map((src: string) => ({ type: "video", src }))];
+  };
+
   const readingTime = (a: any) => {
     const text = String(a?.content_fr || "").replace(/<[^>]+>/g, " ");
     return Math.max(2, Math.round(text.trim().split(/\s+/).length / 210));
@@ -82,12 +92,12 @@ const News = () => {
   }, [data, category, query, language]);
 
   const featured = filtered.find((article: any) => article.is_featured) || filtered[0];
-  const featuredImages = featured ? images(featured) : [];
+  const featuredMedia = featured ? mediaSequence(featured) : [];
   const remaining = featured ? filtered.filter((article: any) => article.id !== featured.id) : [];
 
   useEffect(() => { setFeaturedImageIndex(0); setFeaturedPlaying(true); }, [featured?.id]);
   useEffect(() => {
-    if (!featuredPlaying || featuredImages.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!featuredPlaying || featuredMedia.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setFeaturedImageIndex((index) => (index + 1) % featuredImages.length), 5200);
     return () => window.clearInterval(timer);
   }, [featuredPlaying, featuredImages.length, featured?.id]);
@@ -133,7 +143,7 @@ const News = () => {
                 <article className="newsroom-feature group">
                   <div className="newsroom-feature-media">
                     <Link to={`/new/${featured.slug}`} className="newsroom-feature-image-link" aria-label={title(featured)}>
-                      <img src={featuredImages[featuredImageIndex] || "/placeholder.jpeg"} alt={title(featured)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
+                      {featuredMedia[featuredImageIndex]?.type === "video" ? <video src={featuredMedia[featuredImageIndex]?.src} autoPlay muted loop playsInline preload="metadata" aria-label={title(featured)} /> : <img src={featuredMedia[featuredImageIndex]?.src || "/placeholder.jpeg"} alt={title(featured)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
                       <div className="newsroom-feature-shade" />
                       <div className="newsroom-feature-label">{labels.featured}</div>
                     </Link>
