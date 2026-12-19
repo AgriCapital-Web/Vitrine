@@ -33,7 +33,7 @@ const NewsArticle = () => {
     queryKey: ["news-article-v2", slug],
     enabled: !!slug,
     queryFn: async () => {
-      const { data, error } = await supabase.from("news").select("*").eq("slug", slug).eq("is_published", true).single();
+      const { data, error } = await supabase.from("news").select("*").eq("slug", slug).eq("is_published", true).lte("published_at", new Date().toISOString()).single();
       if (error) return null;
       return data;
     },
@@ -47,6 +47,7 @@ const NewsArticle = () => {
         .from("news")
         .select("*")
         .eq("is_published", true)
+        .lte("published_at", new Date().toISOString())
         .neq("id", article.id)
         .eq("category", article.category || "general")
         .order("published_at", { ascending: false })
