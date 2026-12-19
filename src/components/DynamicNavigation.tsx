@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useVisitorCount } from "@/hooks/useVisitorCount";
 
 const logo = "/Logo_AgriCapital_-V2-4.png?v=20261016-brand-v3";
-const CLIENT_PORTAL_URL = "https://client.agricapital.ci";
+const CLIENT_PORTAL_URL = "https://app.agricapital.ci/client";
 const PHONE_URL = "tel:+2250564551717";
 const languages: Language[] = ["fr", "en", "ar", "es", "de", "zh"];
 
@@ -40,7 +40,6 @@ const menuConfig: MenuItem[] = [
     children: [
       { label: { fr: "Actualités", en: "News", ar: "الأخبار", es: "Noticias", de: "Nachrichten", zh: "新闻" }, action: "/new", isRoute: true },
       { label: { fr: "FAQ", en: "FAQ", ar: "الأسئلة", es: "FAQ", de: "FAQ", zh: "常见问题" }, action: "/faq", isRoute: true },
-      { label: { fr: "AgriCapital Cloud", en: "AgriCapital Cloud", ar: "AgriCapital Cloud", es: "AgriCapital Cloud", de: "AgriCapital Cloud", zh: "AgriCapital Cloud" }, action: "/dataroom", isRoute: true },
       { label: { fr: "Le trésor caché du foncier", en: "The hidden treasure of land", ar: "الكنز الخفي للأرض", es: "El tesoro oculto de la tierra", de: "Der verborgene Schatz des Bodens", zh: "土地的隐藏宝藏" }, action: "/tresor-foncier", isRoute: true },
       { label: { fr: "Le trésor caché du palmier", en: "The hidden treasure of oil palm", ar: "الكنز الخفي لنخيل الزيت", es: "El tesoro oculto de la palma aceitera", de: "Der verborgene Schatz der Ölpalme", zh: "油棕的隐藏宝藏" }, action: "/tresor-palmier", isRoute: true },
     ],
@@ -132,8 +131,8 @@ const DynamicNavigation = () => {
             <Eye className="h-3 w-3 text-primary" /><span>{totalVisitors.toLocaleString("fr-FR")}</span><span className="hidden lg:inline">visites</span>
           </div>
           <Button asChild variant="outline" size="icon" className="hidden lg:inline-flex" title="Téléphone"><a href={PHONE_URL} aria-label="Téléphone"><Phone /></a></Button>
-          <Button asChild className="h-9 w-9 p-0 sm:h-10 sm:w-auto sm:px-3 bg-accent text-accent-foreground hover:bg-accent/90" title="Espace client">
-            <a href={CLIENT_PORTAL_URL} target="_blank" rel="noopener noreferrer" aria-label="Espace client"><UserCircle2 /><span className="hidden sm:inline">{language === "en" ? "Client portal" : "Espace client"}</span></a>
+          <Button asChild className="h-9 w-9 p-0 sm:h-10 sm:w-auto sm:px-3 bg-accent text-accent-foreground hover:bg-accent/90" title="Devenir client">
+            <a href={CLIENT_PORTAL_URL} target="_blank" rel="noopener noreferrer" aria-label="Devenir client"><UserCircle2 /><span className="hidden sm:inline">{language === "en" ? "Become a client" : "Devenir client"}</span></a>
           </Button>
           <div className="relative" ref={languageRef}>
             <Button variant="ghost" onClick={() => setLanguageOpen(!languageOpen)} className="h-9 gap-1 px-1.5 sm:px-3 text-xs uppercase" aria-label="Changer de langue" aria-expanded={languageOpen} title="Changer de langue"><Globe className="hidden sm:block" />{language}<ChevronDown className="h-3 w-3" /></Button>
@@ -153,6 +152,7 @@ const DynamicNavigation = () => {
               {item.children && openMobile === itemLabel && <div className="institutional-dropdown mb-3 border-l-2 border-primary/20 pl-3">{item.children.map((child) => <Button variant="ghost" key={label(child.label)} onClick={() => go(child.action, child.isRoute)} aria-current={child.action === pathname ? "page" : undefined} className="h-auto w-full whitespace-normal justify-start py-3 text-left text-muted-foreground">{label(child.label)}</Button>)}</div>}
             </div>;
           })}
+          <Button asChild className="mt-3 w-full bg-accent text-accent-foreground hover:bg-accent/90"><a href={CLIENT_PORTAL_URL} target="_blank" rel="noopener noreferrer"><UserCircle2 className="mr-2 h-4 w-4" />{language === "en" ? "Become a client" : "Devenir client"}</a></Button>
         </div>
       </nav>}
     </header>
