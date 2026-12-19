@@ -78,6 +78,7 @@ interface NewsArticle {
   featured_image: string | null;
   images: string[];
   videos: string[];
+  media_sequence: { type: "image" | "video"; src: string; alt?: string }[] | null;
   category: string;
   is_published: boolean;
   is_featured: boolean;
@@ -96,6 +97,15 @@ const parseMediaArray = (value: unknown): string[] => {
   } catch {
     return [];
   }
+};
+
+
+const parseMediaSequence = (value: unknown, images: string[], videos: string[]) => {
+  if (Array.isArray(value)) {
+    const valid = value.filter((item: any) => item && (item.type === "image" || item.type === "video") && typeof item.src === "string" && item.src.trim());
+    if (valid.length) return valid as { type: "image" | "video"; src: string; alt?: string }[];
+  }
+  return [...images.map((src) => ({ type: "image" as const, src, alt: "" })), ...videos.map((src) => ({ type: "video" as const, src, alt: "" }))];
 };
 
 type MediaOption = "with-image" | "with-video" | "with-both" | "with-gallery" | "text-only";
@@ -132,7 +142,7 @@ const AdminNews = () => {
     slug: "", title_fr: "", title_en: "", title_ar: "", title_es: "", title_de: "", title_zh: "",
     content_fr: "", content_en: "", content_ar: "", content_es: "", content_de: "", content_zh: "",
     excerpt_fr: "", excerpt_en: "", excerpt_ar: "", excerpt_es: "", excerpt_de: "", excerpt_zh: "",
-    featured_image: "", images: [] as string[], videos: [] as string[],
+    featured_image: "", images: [] as string[], videos: [] as string[], media_sequence: [] as { type: "image" | "video"; src: string; alt?: string }[],
     category: "general", is_published: false, is_featured: false, author: "AgriCapital", published_at: ""
   });
 
@@ -156,6 +166,7 @@ const AdminNews = () => {
         slug,
         images: data.images,
         videos: data.videos,
+        media_sequence: data.media_sequence,
         published_at: data.is_published ? (data.published_at ? new Date(data.published_at).toISOString() : (editingArticle?.published_at || new Date().toISOString())) : null
       };
       if (editingArticle) {
@@ -406,7 +417,7 @@ const AdminNews = () => {
       slug: "", title_fr: "", title_en: "", title_ar: "", title_es: "", title_de: "", title_zh: "",
       content_fr: "", content_en: "", content_ar: "", content_es: "", content_de: "", content_zh: "",
       excerpt_fr: "", excerpt_en: "", excerpt_ar: "", excerpt_es: "", excerpt_de: "", excerpt_zh: "",
-      featured_image: "", images: [], videos: [],
+      featured_image: "", images: [], videos: [], media_sequence: [],
       category: "general", is_published: false, is_featured: false, author: "AgriCapital"
     });
     setEditingArticle(null);
@@ -425,6 +436,7 @@ const AdminNews = () => {
       featured_image: a.featured_image || "",
       images: parseMediaArray(a.images),
       videos: parseMediaArray(a.videos),
+      media_sequence: parseMediaSequence(a.media_sequence, parseMediaArray(a.images), parseMediaArray(a.videos)),
       category: a.category, is_published: a.is_published, is_featured: a.is_featured, author: a.author,
       published_at: a.published_at ? new Date(new Date(a.published_at).getTime() - new Date(a.published_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""
     });
@@ -445,6 +457,7 @@ const AdminNews = () => {
         setFormData(prev => ({
           ...prev,
           images: [...prev.images, urlData.publicUrl],
+          media_sequence: [...prev.media_sequence, { type: "image", src: urlData.publicUrl, alt: file.name }],
           featured_image: prev.featured_image || urlData.publicUrl
         }));
       }
@@ -467,7 +480,7 @@ const AdminNews = () => {
         const { error } = await supabase.storage.from("media").upload(fileName, file);
         if (error) throw error;
         const { data: urlData } = supabase.storage.from("media").getPublicUrl(fileName);
-        setFormData(prev => ({ ...prev, videos: [...prev.videos, urlData.publicUrl] }));
+        setFormData(prev => ({ ...prev, videos: [...prev.videos, urlData.publicUrl], media_sequence: [...prev.media_sequence, { type: "video", src: urlData.publicUrl, alt: file.name }] }));
       }
       toast.success("Vidéos téléchargées");
     } catch (error) {
@@ -767,6 +780,7 @@ const AdminNews = () => {
                                 onClick={() => setFormData({
                                   ...formData,
                                   images: formData.images.filter((_, i) => i !== index),
+                                  media_sequence: formData.media_sequence.filter((item) => item.src !== url),
                                   featured_image: formData.featured_image === url ? "" : formData.featured_image
                                 })}>✕</Button>
                             </div>
@@ -799,13 +813,28 @@ const AdminNews = () => {
                               <span className="truncate text-sm max-w-[200px]">{url.split('/').pop()}</span>
                             </div>
                             <Button size="sm" variant="destructive"
-                              onClick={() => setFormData({ ...formData, videos: formData.videos.filter((_, i) => i !== index) })}>
+                              onClick={() => setFormData({ ...formData, videos: formData.videos.filter((_, i) => i !== index), media_sequence: formData.media_sequence.filter((item) => item.src !== url) })}>
                               <Trash2 className="w-4 h-4" />
                             </Button>
                           </div>
                         ))}
                       </div>
                     )}
+                  </div>
+                  <div className="space-y-3 rounded-xl border p-4">
+                    <div>
+                      <Label>Ordre du diaporama</Label>
+                      <p className="mt-1 text-xs text-muted-foreground">Images et vidéos seront présentées dans cet ordre sur la page de l’actualité.</p>
+                    </div>
+                    {formData.media_sequence.length ? formData.media_sequence.map((item, index) => (
+                      <div key={item.src} className="flex items-center gap-3 rounded-lg bg-muted/50 p-2">
+                        <span className="w-6 text-center text-xs font-bold text-muted-foreground">{index + 1}</span>
+                        {item.type === "image" ? <img src={item.src} alt={item.alt || ""} className="h-12 w-16 rounded object-cover" /> : <div className="grid h-12 w-16 place-items-center rounded bg-cinema text-cinema-foreground"><Video className="h-5 w-5" /></div>}
+                        <span className="min-w-0 flex-1 truncate text-xs">{item.alt || item.src.split("/").pop()}</span>
+                        <Button type="button" size="sm" variant="outline" disabled={index === 0} onClick={() => setFormData((prev) => { const next = [...prev.media_sequence]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return { ...prev, media_sequence: next }; })}>↑</Button>
+                        <Button type="button" size="sm" variant="outline" disabled={index === formData.media_sequence.length - 1} onClick={() => setFormData((prev) => { const next = [...prev.media_sequence]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return { ...prev, media_sequence: next }; })}>↓</Button>
+                      </div>
+                    )) : <p className="text-sm text-muted-foreground">Importez des images ou des vidéos pour composer le diaporama.</p>}
                   </div>
                 </TabsContent>
 
