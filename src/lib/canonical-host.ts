@@ -27,8 +27,6 @@ export function enforceCanonicalHost() {
   const host = window.location.hostname;
   const isPreview = NON_CANONICAL_HOST_PATTERNS.some((re) => re.test(host));
 
-  const isDataSubdomain = /^data\./i.test(host) || /^dataroom\./i.test(host);
-  if (isDataSubdomain) return;
   if (!isPreview && isCanonicalHost(host) && host.toLowerCase() === "www.agricapital.ci") return;
 
   // Redirection dure : aucun miroir public (*.lovable.app, *.vercel.app…) ne
@@ -60,7 +58,3 @@ export function enforceCanonicalHost() {
   googlebot.content = "noindex, nofollow";
 }
 
-/** True when the app is served from the Data Room subdomain (data.agricapital.ci). */
-export function isDataroomHost(host = window.location.hostname): boolean {
-  return /^data\./i.test(host) || /^dataroom\./i.test(host);
-}
