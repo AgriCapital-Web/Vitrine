@@ -8,20 +8,21 @@ import SEOHead from "@/components/SEOHead";
 import SEOJsonLD from "@/components/SEOJsonLD";
 import { useLanguage, Language } from "@/contexts/LanguageContext";
 import { useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 const supportedLanguages: Language[] = ["fr", "en", "ar", "es", "de", "zh"];
 
 const HomePage = () => {
-  const { lang } = useParams();
+  const location = useLocation();
   const { language, setLanguage } = useLanguage();
 
   useEffect(() => {
-    if (lang && supportedLanguages.includes(lang as Language) && language !== lang) {
-      setLanguage(lang as Language);
-      localStorage.setItem("language", lang);
+    const first = location.pathname.split("/").filter(Boolean)[0] as Language | undefined;
+    if (first && supportedLanguages.includes(first) && language !== first) {
+      setLanguage(first);
+      localStorage.setItem("language", first);
     }
-  }, [lang, language, setLanguage]);
+  }, [location.pathname, language, setLanguage]);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
