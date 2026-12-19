@@ -1,7 +1,7 @@
 import { ArrowRight, CreditCard, FileText, Images, MessageCircle, ShieldCheck, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const CLIENT_PORTAL_URL = "https://client.agricapital.ci";
+const CLIENT_PORTAL_URL = "https://app.agricapital.ci/client";
 
 const portalFeatures = [
   { icon: CreditCard, label: "Paiements mensuels" },
@@ -26,7 +26,7 @@ const ClientPortalSection = () => (
 
           <div className="py-4 lg:border-l lg:border-border lg:pl-10">
             <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Un portail sécurisé vous permettant d'effectuer vos paiements mensuels, de suivre l'évolution de votre plantation, d'accéder à vos documents, rapports, photos et vidéos de terrain, et d'échanger avec nos équipes tout au long du cycle de production.
+              Créez votre compte client, découvrez nos offres et engagez votre démarche pour acquérir une plantation. Une fois client, vous pourrez suivre votre plantation, consulter vos documents et échanger avec nos équipes.
             </p>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -43,7 +43,7 @@ const ClientPortalSection = () => (
               target="_blank"
               rel="noopener noreferrer"
             >
-              Accéder à mon Espace Client
+              Devenir client
               <ArrowRight className="h-4 w-4" />
             </a></Button>
           </div>
