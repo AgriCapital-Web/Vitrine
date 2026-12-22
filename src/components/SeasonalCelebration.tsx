@@ -15,7 +15,7 @@ function abidjanCampaign(): Campaign | null {
   const year = Number(values.year);
   const month = Number(values.month);
   const day = Number(values.day);
-  if (month === 12 && day >= 24) return { year, phase: "christmas" };
+  if (month === 12 && day >= 22) return { year, phase: "christmas" };
   if (month === 1) return { year, phase: "new-year" };
   return null;
 }
@@ -44,7 +44,7 @@ const SeasonalCelebration = () => {
         setCampaign(null);
         return;
       }
-      const key = `agricapital-seasonal-${active.year}-${active.phase}`;
+      const key = `agricapital-seasonal-${active.year}-${active.phase}-v2`;
       if (scheduled === key) return;
       if (timer) window.clearTimeout(timer);
       scheduled = key;
