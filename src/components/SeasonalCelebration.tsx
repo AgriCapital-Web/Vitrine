@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { Gift, Sparkles, X } from "lucide-react";
 import "./seasonal-celebration.css";
 
 type Campaign = { year: number; phase: "christmas" | "new-year" };
@@ -32,37 +32,20 @@ const SeasonalCelebration = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    let timer: number | undefined;
-    let scheduled = "";
-    const check = () => {
-      const active = abidjanCampaign();
-      if (!active) {
-        if (timer) window.clearTimeout(timer);
-        timer = undefined;
-        scheduled = "";
-        setOpen(false);
-        setCampaign(null);
-        return;
-      }
-      const key = `agricapital-seasonal-${active.year}-${active.phase}-v2`;
-      if (scheduled === key) return;
-      if (timer) window.clearTimeout(timer);
-      scheduled = key;
+    const active = abidjanCampaign();
+    if (!active) return;
+    setCampaign(active);
+
+    const key = `agricapital-seasonal-${active.year}-${active.phase}-v3`;
+    if (wasShown(key)) return;
+
+    // Show immediately on first visit, then fold into the floating launcher.
+    setOpen(true);
+    const timer = window.setTimeout(() => {
+      markShown(key);
       setOpen(false);
-      setCampaign(null);
-      if (wasShown(key)) return;
-      timer = window.setTimeout(() => {
-        markShown(key);
-        setCampaign(active);
-        setOpen(true);
-      }, 30000);
-    };
-    check();
-    const interval = window.setInterval(check, 1000);
-    return () => {
-      window.clearInterval(interval);
-      if (timer) window.clearTimeout(timer);
-    };
+    }, 8000);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -74,7 +57,7 @@ const SeasonalCelebration = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  if (!campaign || !open) return null;
+  if (!campaign) return null;
   const theme = campaign.year % 4;
   const christmas = campaign.phase === "christmas";
   const title = christmas ? "Joyeux Noël" : `Bonne année ${campaign.year}`;
@@ -83,22 +66,48 @@ const SeasonalCelebration = () => {
     : "Que cette nouvelle année ouvre la voie à de belles réalisations, à la santé et à la prospérité. Merci de faire grandir l’avenir avec AgriCapital.";
   const ornaments = christmas ? ["✦", "❄", "✧", "❅", "✦", "❄"] : ["✦", "✧", "✺", "✧", "✦", "✺"];
 
+  const collapse = () => {
+    markShown(`agricapital-seasonal-${campaign.year}-${campaign.phase}-v3`);
+    setOpen(false);
+  };
+
   return (
-    <div className="seasonal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <section className={`seasonal-card ${christmas ? "is-christmas" : "is-new-year"} seasonal-theme-${theme}`} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
-        <button type="button" className="seasonal-close" onClick={() => setOpen(false)} aria-label="Fermer"><X size={19} /></button>
-        <div className="seasonal-decoration" aria-hidden="true">
-          {ornaments.map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
+    <>
+      {!open && (
+        <button
+          type="button"
+          className="seasonal-launcher"
+          onClick={() => setOpen(true)}
+          aria-label={`Afficher le message : ${title}`}
+        >
+          <span className="seasonal-launcher-icon"><Gift size={17} /></span>
+          <span>{title}</span>
+          <Sparkles size={14} className="seasonal-launcher-sparkle" />
+        </button>
+      )}
+
+      {open && (
+        <div
+          className="seasonal-overlay"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) collapse(); }}
+        >
+          <section className={`seasonal-card ${christmas ? "is-christmas" : "is-new-year"} seasonal-theme-${theme}`} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
+            <button type="button" className="seasonal-close" onClick={collapse} aria-label="Fermer"><X size={19} /></button>
+            <div className="seasonal-decoration" aria-hidden="true">
+              {ornaments.map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
+            </div>
+            <div className="seasonal-emblem" aria-hidden="true"><Sparkles size={29} strokeWidth={1.5} /></div>
+            <p className="seasonal-kicker">AGRICAPITAL</p>
+            <h2 id="seasonal-title">{title}</h2>
+            <div className="seasonal-rule" />
+            <p className="seasonal-message">{message}</p>
+            <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
+            <button type="button" className="seasonal-continue" onClick={collapse}>Continuer la visite</button>
+          </section>
         </div>
-        <div className="seasonal-emblem" aria-hidden="true"><Sparkles size={29} strokeWidth={1.5} /></div>
-        <p className="seasonal-kicker">AGRICAPITAL</p>
-        <h2 id="seasonal-title">{title}</h2>
-        <div className="seasonal-rule" />
-        <p className="seasonal-message">{message}</p>
-        <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
-        <button type="button" className="seasonal-continue" onClick={() => setOpen(false)}>Continuer la visite</button>
-      </section>
-    </div>
+      )}
+    </>
   );
 };
 
