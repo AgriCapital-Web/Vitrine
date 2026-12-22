@@ -1,22 +1,75 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import DynamicNavigation from "@/components/DynamicNavigation";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
-import { ArrowRight, Search, Clock3, Newspaper, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import "./newsroom-carousel.css";
+import {
+  ArrowRight, Search, Clock3, Newspaper, ChevronLeft, ChevronRight,
+  Pause, Play, CalendarDays
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+
+type MediaItem = { type: "image" | "video"; src: string; alt?: string };
+
+const parseArray = (value: unknown): any[] => {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const articleMedia = (article: any): MediaItem[] => {
+  if (!article) return [];
+  const sequence = parseArray(article.media_sequence).filter(
+    (item) => item && (item.type === "image" || item.type === "video") && typeof item.src === "string" && item.src.trim()
+  ) as MediaItem[];
+  if (sequence.length) return sequence;
+  const images = parseArray(article.images).filter((src): src is string => typeof src === "string" && !!src.trim());
+  const cover = typeof article.featured_image === "string" ? article.featured_image : "";
+  if (cover && !images.includes(cover)) images.unshift(cover);
+  const videos = parseArray(article.videos).filter((src): src is string => typeof src === "string" && !!src.trim());
+  return [
+    ...images.map((src) => ({ type: "image" as const, src, alt: article.title_fr || "" })),
+    ...videos.map((src) => ({ type: "video" as const, src, alt: article.title_fr || "" })),
+  ];
+};
+
+function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setVisible(true);
+        observer.unobserve(node);
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={"newsroom-reveal" + (visible ? " is-visible" : "")} style={{ transitionDelay: delay + "ms" }}>{children}</div>;
+}
 
 const News = () => {
   const { language, t } = useLanguage();
   const fr = language === "fr";
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
-  const [featuredImageIndex, setFeaturedImageIndex] = useState(0);
-  const [featuredPlaying, setFeaturedPlaying] = useState(true);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPlaying, setHeroPlaying] = useState(true);
+  const [heroMediaIndex, setHeroMediaIndex] = useState(0);
 
   const labels = fr
     ? {
@@ -26,10 +79,15 @@ const News = () => {
         all: "Toutes",
         featured: "À la une",
         latest: "Dernières publications",
-        read: "Lire l’article",
+        read: "Lire le reportage",
         search: "Rechercher une actualité…",
         min: "min de lecture",
         noResult: t.news?.noNews || "Aucune publication ne correspond à votre recherche.",
+        journal: "Le journal vivant d’AgriCapital",
+        previous: "Actualité précédente",
+        next: "Actualité suivante",
+        pause: "Mettre le diaporama en pause",
+        play: "Lire le diaporama",
       }
     : {
         kicker: "AgriCapital newsroom",
@@ -38,69 +96,84 @@ const News = () => {
         all: "All",
         featured: "Featured",
         latest: "Latest publications",
-        read: "Read article",
+        read: "Read the story",
         search: "Search the newsroom…",
         min: "min read",
         noResult: "No publication matches your search.",
+        journal: "The living AgriCapital journal",
+        previous: "Previous story",
+        next: "Next story",
+        pause: "Pause slideshow",
+        play: "Play slideshow",
       };
 
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["news-page-v4"],
+  const { data = [], isLoading, isError } = useQuery({
+    queryKey: ["news-page-v5"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("news").select("*").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(80);
+      const { data, error } = await supabase
+        .from("news")
+        .select("*")
+        .eq("is_published", true)
+        .not("published_at", "is", null)
+        .lte("published_at", new Date().toISOString())
+        .order("published_at", { ascending: false })
+        .limit(80);
       if (error) throw error;
       return data || [];
     },
+    staleTime: 60000,
   });
 
-  const title = (a: any) => a?.[`title_${language}`] || a?.title_fr || a?.title || "";
-  const excerpt = (a: any) =>
-    a?.[`excerpt_${language}`] || a?.meta_description || a?.excerpt_fr ||
-    String(a?.content_fr || "").replace(/<[^>]+>/g, " ").replace(/#\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
+  const title = (article: any) =>
+    article?.["title_" + language] || article?.title_fr || article?.title || "";
+  const excerpt = (article: any) =>
+    article?.["excerpt_" + language] ||
+    article?.meta_description ||
+    article?.excerpt_fr ||
+    String(article?.content_fr || "").replace(/<[^>]*>/g, " ").replace(/#\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
 
-  const images = (a: any): string[] => {
-    try {
-      const parsed = Array.isArray(a?.images) ? a.images : JSON.parse(a?.images || "[]");
-      return parsed.length ? parsed : [a?.featured_image].filter(Boolean);
-    } catch { return [a?.featured_image].filter(Boolean); }
+  const readingTime = (article: any) => {
+    const text = String(article?.content_fr || "").replace(/<[^>]+>/g, " ").trim();
+    return Math.max(2, Math.round(text.split(/\s+/).filter(Boolean).length / 210));
   };
+  const date = (value: string) =>
+    new Date(value).toLocaleDateString(fr ? "fr-FR" : "en-US", { day: "numeric", month: "long", year: "numeric" });
 
-  const mediaSequence = (a: any) => {
-    try {
-      const sequence = Array.isArray(a?.media_sequence) ? a.media_sequence : JSON.parse(a?.media_sequence || "[]");
-      const valid = Array.isArray(sequence) ? sequence.filter((item: any) => item && (item.type === "image" || item.type === "video") && typeof item.src === "string") : [];
-      if (valid.length) return valid;
-    } catch {}
-    const videos = (() => { try { return Array.isArray(a?.videos) ? a.videos : JSON.parse(a?.videos || "[]"); } catch { return []; } })();
-    return [...images(a).map((src) => ({ type: "image", src })), ...videos.map((src: string) => ({ type: "video", src }))];
-  };
-
-  const readingTime = (a: any) => {
-    const text = String(a?.content_fr || "").replace(/<[^>]+>/g, " ");
-    return Math.max(2, Math.round(text.trim().split(/\s+/).length / 210));
-  };
-
-  const date = (value: string) => new Date(value).toLocaleDateString(fr ? "fr-FR" : "en-US", { day: "numeric", month: "long", year: "numeric" });
-
-  const categories = useMemo(() => ["all", ...Array.from(new Set((data as any[]).map((a) => a.category).filter(Boolean)))], [data]);
+  const categories = useMemo(
+    () => ["all", ...Array.from(new Set((data as any[]).map((article) => article.category).filter(Boolean)))],
+    [data]
+  );
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (data as any[]).filter((a) => {
-      const haystack = [title(a), excerpt(a), a.category].join(" ").toLowerCase();
-      return (category === "all" || a.category === category) && (!q || haystack.includes(q));
+    const term = query.trim().toLocaleLowerCase();
+    return (data as any[]).filter((article) => {
+      const haystack = [title(article), excerpt(article), article.category].join(" ").toLocaleLowerCase();
+      return (category === "all" || article.category === category) && (!term || haystack.includes(term));
     });
   }, [data, category, query, language]);
 
-  const featured = filtered.find((article: any) => article.is_featured) || filtered[0];
-  const featuredMedia = featured ? mediaSequence(featured) : [];
-  const remaining = featured ? filtered.filter((article: any) => article.id !== featured.id) : [];
+  const heroArticles = filtered.length ? filtered : (data as any[]);
+  const heroArticle = heroArticles.length ? heroArticles[heroIndex % heroArticles.length] : undefined;
+  const heroMedia = useMemo(() => articleMedia(heroArticle), [heroArticle]);
 
-  useEffect(() => { setFeaturedImageIndex(0); setFeaturedPlaying(true); }, [featured?.id]);
+  useEffect(() => { setHeroIndex(0); }, [category, query]);
+  useEffect(() => { setHeroMediaIndex(0); }, [heroArticle?.id]);
   useEffect(() => {
-    if (!featuredPlaying || featuredMedia.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setFeaturedImageIndex((index) => (index + 1) % featuredMedia.length), 5200);
+    if (!heroPlaying || heroArticles.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setHeroIndex((index) => (index + 1) % heroArticles.length), 7200);
     return () => window.clearInterval(timer);
-  }, [featuredPlaying, featuredMedia.length, featured?.id]);
+  }, [heroPlaying, heroArticles.length, category, query]);
+  useEffect(() => {
+    if (!heroPlaying || heroMedia.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setHeroMediaIndex((index) => (index + 1) % heroMedia.length), 5200);
+    return () => window.clearInterval(timer);
+  }, [heroPlaying, heroMedia.length, heroArticle?.id]);
+
+  const moveHero = (direction: number) => {
+    if (!heroArticles.length) return;
+    setHeroIndex((index) => (index + direction + heroArticles.length) % heroArticles.length);
+  };
+
+  const activeMedia = heroMedia.length ? heroMedia[heroMediaIndex % heroMedia.length] : undefined;
 
   return (
     <>
@@ -108,88 +181,112 @@ const News = () => {
       <DynamicNavigation />
 
       <main className="newsroom-page min-h-screen overflow-x-hidden pt-[72px]">
-        <header className="newsroom-masthead">
-          <div className="site-container py-12 sm:py-16 lg:py-20">
-            <div className="max-w-4xl">
-              <p className="newsroom-kicker"><span />{labels.kicker}</p>
-              <h1 className="newsroom-main-title mt-4">{labels.title}</h1>
-              <p className="newsroom-main-intro mt-5">{labels.intro}</p>
+        {isLoading ? (
+          <section className="newsroom-cinematic-hero">
+            <div className="newsroom-hero-shade" />
+            <div className="newsroom-hero-content"><div className="h-3 w-36 animate-pulse rounded bg-white/25" /><div className="mt-7 h-16 max-w-3xl animate-pulse rounded bg-white/20" /><div className="mt-5 h-5 max-w-xl animate-pulse rounded bg-white/15" /></div>
+          </section>
+        ) : isError ? (
+          <section className="grid min-h-[55vh] place-items-center bg-cinema px-5 text-center text-cinema-foreground">
+            <div><Newspaper className="mx-auto h-10 w-10 opacity-60" /><h1 className="mt-5 text-2xl font-black">{fr ? "Actualités momentanément indisponibles" : "News temporarily unavailable"}</h1></div>
+          </section>
+        ) : heroArticle ? (
+          <section className="newsroom-cinematic-hero">
+            {activeMedia && (
+              <div key={heroArticle.id + "-" + heroMediaIndex} className="newsroom-hero-background">
+                {activeMedia.type === "video" ? (
+                  <video src={activeMedia.src} autoPlay muted loop playsInline preload="metadata" aria-label={activeMedia.alt || title(heroArticle)} />
+                ) : (
+                  <img src={activeMedia.src} alt={activeMedia.alt || title(heroArticle)} fetchPriority="high" onError={(event) => { event.currentTarget.src = "/placeholder.jpeg"; }} />
+                )}
+              </div>
+            )}
+            <div className="newsroom-hero-shade" />
+            <div className="newsroom-hero-content">
+              <div key={heroArticle.id} className="newsroom-hero-copy">
+                <p className="newsroom-hero-kicker"><span />{labels.journal}</p>
+                <p className="newsroom-hero-meta">{heroArticle.category || "Actualité"} <i /> {date(heroArticle.published_at || heroArticle.created_at)}</p>
+                <h1>{title(heroArticle) || labels.title}</h1>
+                <p className="newsroom-hero-excerpt">{excerpt(heroArticle)}</p>
+                <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-white/75">
+                  <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />{date(heroArticle.published_at || heroArticle.created_at)}</span>
+                  <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4" />{readingTime(heroArticle)} {labels.min}</span>
+                </div>
+                <Link to={"/new/" + heroArticle.slug} className="newsroom-hero-cta">
+                  {labels.read}<ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
-          </div>
-        </header>
+            <div className="newsroom-hero-progress-track">
+              <div key={heroIndex + "-" + heroPlaying} className="newsroom-hero-progress" style={{ animationPlayState: heroPlaying ? "running" : "paused" }} />
+            </div>
+            {heroArticles.length > 1 && (
+              <div className="newsroom-hero-controls">
+                <span className="newsroom-hero-counter">{String(heroIndex + 1).padStart(2, "0")} / {String(heroArticles.length).padStart(2, "0")}</span>
+                <button type="button" aria-label={labels.previous} onClick={() => moveHero(-1)}><ChevronLeft /></button>
+                <button type="button" aria-label={heroPlaying ? labels.pause : labels.play} onClick={() => setHeroPlaying((playing) => !playing)}>{heroPlaying ? <Pause /> : <Play />}</button>
+                <button type="button" aria-label={labels.next} onClick={() => moveHero(1)}><ChevronRight /></button>
+              </div>
+            )}
+          </section>
+        ) : (
+          <section className="grid min-h-[48vh] place-items-center bg-cinema px-5 text-center text-cinema-foreground">
+            <div><Newspaper className="mx-auto h-10 w-10 opacity-60" /><h1 className="mt-5 text-3xl font-black">{labels.title}</h1><p className="mt-3 text-white/70">{labels.noResult}</p></div>
+          </section>
+        )}
 
-        <section className="site-container py-8 sm:py-10">
+        <section className="site-container py-9 sm:py-12">
           <div className="newsroom-toolbar">
             <div className="flex min-w-0 gap-2 overflow-x-auto scrollbar-none">
               {categories.map((item) => (
-                <Button variant="ghost" key={item} aria-pressed={category === item} onClick={() => setCategory(item)} className={`newsroom-filter ${category === item ? "is-active" : ""}`}>
+                <button type="button" key={item} aria-pressed={category === item} onClick={() => setCategory(item)} className={"newsroom-filter " + (category === item ? "is-active" : "")}>
                   {item === "all" ? labels.all : item}
-                </Button>
+                </button>
               ))}
             </div>
             <label className="newsroom-search">
               <Search className="h-4 w-4 shrink-0" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={labels.search} aria-label={labels.search} />
             </label>
           </div>
         </section>
 
-        {isLoading ? (
-          <section className="site-container pb-16"><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[330px] animate-pulse rounded-2xl bg-muted" />)}</div></section>
-        ) : filtered.length ? (
-          <>
-            {featured && (
-              <section className="site-container pb-12 sm:pb-16">
-                <article className="newsroom-feature group">
-                  <div className="newsroom-feature-media">
-                    <Link to={`/new/${featured.slug}`} className="newsroom-feature-image-link" aria-label={title(featured)}>
-                      {featuredMedia[featuredImageIndex]?.type === "video" ? <video src={featuredMedia[featuredImageIndex]?.src} autoPlay muted loop playsInline preload="metadata" aria-label={title(featured)} /> : <img src={featuredMedia[featuredImageIndex]?.src || "/placeholder.jpeg"} alt={title(featured)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
-                      <div className="newsroom-feature-shade" />
-                      <div className="newsroom-feature-label">{labels.featured}</div>
-                    </Link>
-                    {featuredMedia.length > 1 && <div className="newsroom-feature-controls" onClick={(event) => event.stopPropagation()}>
-                      <button type="button" aria-label={fr ? "Image précédente" : "Previous image"} onClick={() => setFeaturedImageIndex((index) => (index - 1 + featuredMedia.length) % featuredMedia.length)}><ChevronLeft /></button>
-                      <span>{featuredImageIndex + 1} / {featuredMedia.length}</span>
-                      <button type="button" aria-label={fr ? "Image suivante" : "Next image"} onClick={() => setFeaturedImageIndex((index) => (index + 1) % featuredMedia.length)}><ChevronRight /></button>
-                      <button type="button" aria-label={featuredPlaying ? (fr ? "Mettre en pause" : "Pause") : (fr ? "Reprendre" : "Play")} onClick={() => setFeaturedPlaying((playing) => !playing)}>{featuredPlaying ? <Pause /> : <Play />}</button>
-                    </div>}
-                  </div>
-                  <Link to={`/new/${featured.slug}`} className="newsroom-feature-copy">
-                    <div className="newsroom-meta"><span>{featured.category || "Actualité"}</span><i /> <span>{date(featured.published_at || featured.created_at)}</span><i /> <span><Clock3 className="inline h-3.5 w-3.5" /> {readingTime(featured)} {labels.min}</span></div>
-                    <h2>{title(featured)}</h2>
-                    <p>{excerpt(featured)}</p>
-                    <span className="newsroom-readmore">{labels.read}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-                  </Link>
-                </article>
-              </section>
-            )}
-
-            <section className="site-container pb-16 sm:pb-20">
+        {!isLoading && !isError && (
+          filtered.length ? (
+            <section className="site-container pb-16 sm:pb-24">
               <div className="newsroom-section-heading">
-                <div><p className="newsroom-kicker"><span />{labels.latest}</p></div>
+                <div><p className="newsroom-kicker"><span />{labels.latest}</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">{fr ? "Les histoires qui font avancer le terrain" : "Stories from the field"}</h2></div>
                 <span className="text-sm text-muted-foreground">{filtered.length} {fr ? "publication(s)" : "publication(s)"}</span>
               </div>
-
               <div className="newsroom-grid mt-7">
-                {remaining.map((article: any) => (
-                  <Link key={article.id} to={`/new/${article.slug}`} className="newsroom-card group">
-                    <div className="newsroom-card-media">
-                      <img src={images(article)[0] || "/placeholder.jpeg"} alt={title(article)} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />
-                      <span className="newsroom-card-category">{article.category || "Actualité"}</span>
-                    </div>
-                    <div className="newsroom-card-body">
-                      <div className="newsroom-meta"><span>{date(article.published_at || article.created_at)}</span><i /><span>{readingTime(article)} {labels.min}</span></div>
-                      <h2>{title(article)}</h2>
-                      <p>{excerpt(article)}</p>
-                      <span className="newsroom-readmore">{labels.read}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-                    </div>
-                  </Link>
-                ))}
+                {filtered.map((article: any, index: number) => {
+                  const media = articleMedia(article);
+                  const cover = media.find((item) => item.type === "image")?.src || article.featured_image || "/placeholder.jpeg";
+                  return (
+                    <Reveal key={article.id} delay={(index % 3) * 90}>
+                      <Link to={"/new/" + article.slug} className="newsroom-card group">
+                        <div className="newsroom-card-media">
+                          <img src={cover} alt={title(article)} loading="lazy" onError={(event) => { event.currentTarget.src = "/placeholder.jpeg"; }} />
+                          <span className="newsroom-card-category">{article.category || "Actualité"}</span>
+                          <span className="newsroom-card-date">{date(article.published_at || article.created_at)}</span>
+                        </div>
+                        <div className="newsroom-card-body">
+                          <div className="newsroom-meta"><span>{date(article.published_at || article.created_at)}</span><i /><span>{readingTime(article)} {labels.min}</span></div>
+                          <h2>{title(article)}</h2>
+                          <p>{excerpt(article)}</p>
+                          <span className="newsroom-readmore">{labels.read}<ArrowRight className="h-4 w-4" /></span>
+                        </div>
+                      </Link>
+                    </Reveal>
+                  );
+                })}
               </div>
             </section>
-          </>
-        ) : (
-          <section className="site-container pb-20"><div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground"><Newspaper className="mx-auto mb-3 h-8 w-8 opacity-50" />{labels.noResult}</div></section>
+          ) : (
+            <section className="site-container pb-20">
+              <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground"><Newspaper className="mx-auto mb-3 h-8 w-8 opacity-50" />{labels.noResult}</div>
+            </section>
+          )
         )}
       </main>
       <Footer />

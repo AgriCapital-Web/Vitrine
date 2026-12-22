@@ -152,6 +152,17 @@ const NewsArticle = () => {
     return () => window.clearInterval(id);
   }, [mediaSequence.length, filmPaused, galleryOpen]);
 
+  useEffect(() => {
+    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>(".newsroom-article-hero .article-film-frame video"));
+    videos.forEach((video, index) => {
+      if (index === galleryIndex && !filmPaused && !galleryOpen) {
+        void video.play().catch(() => undefined);
+      } else {
+        video.pause();
+      }
+    });
+  }, [galleryIndex, filmPaused, galleryOpen, mediaSequence.length]);
+
   useEffect(() => { setGalleryIndex(0); setFilmPaused(false); }, [slug]);
 
   useEffect(() => {
@@ -268,9 +279,9 @@ const NewsArticle = () => {
     <div className="news-reading-progress" style={{ width: `${readingProgress}%` }} aria-hidden="true" />
 
     <main className="news-article-page min-h-screen overflow-x-hidden pt-[72px]">
-      <section className="site-container pt-5 sm:pt-7 lg:pt-9">
+      <section className="w-full pt-0">
         {mediaSequence.length > 0 ? (
-          <div className={`article-cinematic-hero group ${filmPaused ? "film-paused" : ""}`}>
+          <div className={`article-cinematic-hero newsroom-article-hero group ${filmPaused ? "film-paused" : ""}`}>
             {mediaSequence.map((media: any, index: number) => <div key={`${media.src}-${index}`} aria-hidden={index !== galleryIndex} className={`article-film-frame ${index === galleryIndex ? "is-active" : ""}`}>
               {media.type === "video" ? <video src={media.src} className="article-cinematic-hero-image" autoPlay muted loop playsInline preload="metadata" /> : <img src={media.src} alt={media.alt || title("title")} className="article-cinematic-hero-image" loading={index === 0 ? "eager" : "lazy"} onError={(e) => { e.currentTarget.src = "/placeholder.jpeg"; }} />}
             </div>)}
