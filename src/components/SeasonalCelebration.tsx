@@ -229,11 +229,15 @@ const SeasonalCelebration = () => {
         <div className="seasonal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) collapse(); }}>
           <section className={"seasonal-card seasonal-theme-" + theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
             <button type="button" className="seasonal-close" onClick={collapse} aria-label="Fermer"><X size={19} /></button>
+            <video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
+              <source src="/media/834041078_1797933064409136.mp4" type="video/mp4" />
+            </video>
+            <div className="seasonal-video-shade" aria-hidden="true" />
             <div className="seasonal-decoration" aria-hidden="true">
-              {["✦", "❄", "✧", "❅", "✦", "❄"].map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
+              {["✦", "✧", "✦", "✧"].map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
             </div>
-            <div className="seasonal-emblem" aria-hidden="true"><Sparkles size={29} strokeWidth={1.5} /></div>
-            <p className="seasonal-kicker">AGRICAPITAL</p>
+            <div className="seasonal-brand"><img src="/Logo_AgriCapital_-V2-4.png" alt="AgriCapital" /></div>
+            <p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p>
             <h2 id="seasonal-title">{campaign.title}</h2>
             <div className="seasonal-rule" />
             <p className="seasonal-message">{campaign.message}</p>
