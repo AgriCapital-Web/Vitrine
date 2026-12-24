@@ -1,0 +1,103 @@
+name: Build cPanel ZIP
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-package-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install npm 12.2.0
+        run: npm install --global npm@12.2.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production site
+        env:
+          VITE_SUPABASE_URL: https://sxsolthkxfavimitoowy.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+
+      - name: Restore static sitemap for Apache hosting
+        env:
+          VITE_SUPABASE_URL: https://sxsolthkxfavimitoowy.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          bunx tsx scripts/generate-sitemap.ts
+          cp public/sitemap.xml dist/sitemap.xml
+
+      - name: Prepare cPanel package
+        run: |
+          cat > dist/.htaccess <<'HTACCESS'
+          Options -MultiViews
+          RewriteEngine On
+
+          # Serve existing files and directories directly.
+          RewriteCond %{REQUEST_FILENAME} -f [OR]
+          RewriteCond %{REQUEST_FILENAME} -d
+          RewriteRule ^ - [L]
+
+          # React Router fallback for public pages.
+          RewriteRule ^ index.html [L]
+
+          <IfModule mod_headers.c>
+            <FilesMatch "\\.(js|css|png|jpe?g|webp|svg|ico|woff2?)$">
+              Header set Cache-Control "public, max-age=31536000, immutable"
+            </FilesMatch>
+            <FilesMatch "\\.(html)$">
+              Header set Cache-Control "no-cache"
+            </FilesMatch>
+            Header always set X-Content-Type-Options "nosniff"
+            Header always set Referrer-Policy "strict-origin-when-cross-origin"
+          </IfModule>
+          HTACCESS
+          cat > dist/LIRE-MOI-CPANEL.txt <<'INFO'
+          AGRICAPITAL — PACKAGE DE PRODUCTION CPANEL
+
+          1. Extraire le contenu de cette archive dans le dossier racine du domaine (ex. public_html).
+          2. Conserver le fichier .htaccess à la racine.
+          3. Ne pas téléverser les fichiers sources, node_modules ou le dépôt Git.
+          4. Le site utilise Supabase pour ses données et ses fonctions côté navigateur.
+          5. Les pages d'actualités et leurs métadonnées sont pré-générées au moment du build. Pour intégrer les nouveaux articles dans le HTML/SEO, reconstruire et téléverser le nouveau ZIP.
+          6. Les fonctions API Vercel ne sont pas exécutées par un hébergement cPanel statique. Les fonctionnalités qui en dépendent doivent être migrées vers un service compatible avant d'être considérées comme opérationnelles.
+          INFO
+          cd dist
+          zip -qr ../AgriCapital-Vitrine-cPanel.zip .
+          cd ..
+
+      - name: Verify package
+        run: |
+          test -s AgriCapital-Vitrine-cPanel.zip
+          unzip -t AgriCapital-Vitrine-cPanel.zip
+          unzip -l AgriCapital-Vitrine-cPanel.zip | head -80
+
+      - name: Upload cPanel ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgriCapital-Vitrine-cPanel
+          path: AgriCapital-Vitrine-cPanel.zip
+          if-no-files-found: error
+          retention-days: 14
