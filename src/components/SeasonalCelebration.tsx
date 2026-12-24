@@ -11,7 +11,7 @@ type Celebration = {
   day: number;
 };
 
-type ActiveCelebration = Celebration & { year: number; dateKey: string };
+type ActiveCelebration = Celebration & { year: number; dateKey: string; startsAt: number; endsAt: number; theme: string };
 
 const fixedCelebrations: Celebration[] = [
   { id: "new-year", title: "Bonne année", message: "Que cette nouvelle année ouvre la voie à de belles réalisations, à la santé et à la prospérité. Merci de faire grandir l’avenir avec AgriCapital.", category: "civil", month: 1, day: 1 },
@@ -87,91 +87,7 @@ function islamicDateForGregorian(date: Date): { month: number; day: number } | n
   }
 }
 
-function islamicCelebrations(year: number): ActiveCelebration[] {
-  const found: ActiveCelebration[] = [];
-  const wanted = [
-    { month: 1, day: 1, id: "islamic-new-year", title: "Bonne année musulmane", message: "À l’occasion de la nouvelle année hégirienne, AgriCapital adresse ses meilleurs vœux de paix, de santé et de bénédictions à toute la communauté musulmane.", category: "religious" as const, offset: 0 },
-    { month: 3, day: 12, id: "maouloud", title: "Bonne célébration du Maouloud", message: "En cette journée de commémoration du Maouloud, AgriCapital adresse ses pensées respectueuses et ses vœux de paix à toute la communauté musulmane.", category: "religious" as const, offset: 1 },
-    { month: 9, day: 27, id: "laylat-al-qadr", title: "Bonne Nuit du Destin", message: "En cette période spirituelle de la Nuit du Destin, AgriCapital souhaite paix, recueillement et bénédictions à toute la communauté musulmane.", category: "religious" as const, offset: 1 },
-    { month: 10, day: 1, id: "eid-al-fitr", title: "Bonne fête de l’Aïd el-Fitr", message: "À l’occasion de l’Aïd el-Fitr, AgriCapital souhaite une excellente fête à toute la communauté musulmane. Paix, partage et fraternité à toutes les familles.", category: "religious" as const, offset: 0 },
-    { month: 12, day: 10, id: "eid-al-adha", title: "Bonne fête de la Tabaski", message: "À l’occasion de la Tabaski, AgriCapital adresse ses meilleurs vœux de paix, de partage et de solidarité à toute la communauté musulmane.", category: "religious" as const, offset: 0 },
-  ];
-
-  const start = utcDate(year, 1, 1);
-  const end = utcDate(year, 12, 31);
-  for (let cursor = start; cursor <= end; cursor = addDays(cursor, 1)) {
-    const islamic = islamicDateForGregorian(cursor);
-    if (!islamic) continue;
-    for (const item of wanted) {
-      if (islamic.month !== item.month || islamic.day !== item.day) continue;
-      const actual = addDays(cursor, item.offset);
-      found.push({
-        id: item.id,
-        title: item.title,
-        message: item.message,
-        category: item.category,
-        month: actual.getUTCMonth() + 1,
-        day: actual.getUTCDate(),
-        year,
-        dateKey: dateKey(actual),
-      });
-    }
-  }
-  return found;
-}
-
-function getCurrentAbidjanDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Abidjan",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
-}
-
-function getCelebrationForToday(): ActiveCelebration | null {
-  const { year, month, day } = getCurrentAbidjanDate();
-  const today = dateKey(utcDate(year, month, day));
-  const celebrations: ActiveCelebration[] = fixedCelebrations.map((item) => ({
-    ...item,
-    year,
-    dateKey: dateKey(utcDate(year, item.month, item.day)),
-  }));
-
-  const easter = easterSunday(year);
-  const easterEvents = [
-    { id: "good-friday", title: "Vendredi saint", message: "En cette journée de recueillement, AgriCapital adresse ses pensées respectueuses à toutes les personnes qui observent cette célébration.", offset: -2 },
-    { id: "easter", title: "Joyeuses fêtes de Pâques", message: "Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe AgriCapital vous souhaite de belles fêtes.", offset: 0 },
-    { id: "easter-monday", title: "Bon lundi de Pâques", message: "Toute l’équipe AgriCapital vous souhaite un agréable lundi de Pâques, placé sous le signe de la paix, du partage et de l’espérance.", offset: 1 },
-    { id: "ascension", title: "Bonne fête de l’Ascension", message: "AgriCapital souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.", offset: 39 },
-    { id: "pentecost", title: "Bonne fête de Pentecôte", message: "Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.", offset: 49 },
-    { id: "whit-monday", title: "Bon lundi de Pentecôte", message: "AgriCapital vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.", offset: 50 },
-  ];
-  for (const event of easterEvents) {
-    const date = addDays(easter, event.offset);
-    celebrations.push({
-      id: event.id, title: event.title, message: event.message, category: "religious",
-      month: date.getUTCMonth() + 1, day: date.getUTCDate(), year, dateKey: dateKey(date),
-    });
-  }
-
-  const mothersDay = lastSundayOfMay(year);
-  celebrations.push({
-    id: "mothers-day", title: "Bonne fête des Mères",
-    message: "À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : AgriCapital vous célèbre et vous souhaite une merveilleuse fête des Mères.",
-    category: "family", month: 5, day: mothersDay.getUTCDate(), year, dateKey: dateKey(mothersDay),
-  });
-  const fathersDay = nthWeekdayOfMonth(year, 6, 0, 3);
-  celebrations.push({
-    id: "fathers-day", title: "Bonne fête des Pères",
-    message: "À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : AgriCapital vous souhaite une très belle fête des Pères.",
-    category: "family", month: 6, day: fathersDay.getUTCDate(), year, dateKey: dateKey(fathersDay),
-  });
-
-  celebrations.push(...islamicCelebrations(year));
-  return celebrations.find((item) => item.dateKey === today) ?? null;
+nd((item) => item.dateKey === today) ?? null;
 }
 
 function wasShown(key: string) {
@@ -186,18 +102,30 @@ const SeasonalCelebration = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const active = getCelebrationForToday();
-    if (!active) return;
-    setCampaign(active);
-    const key = "agricapital-seasonal-" + active.year + "-" + active.id + "-v4";
-    if (wasShown(key)) return;
-    setOpen(true);
+    const refresh = () => {
+      const active = getScheduledCampaign();
+      setCampaign(active);
+      if (!active) {
+        setOpen(false);
+        return;
+      }
+      const key = "agricapital-seasonal-" + active.year + "-" + active.id + "-v5";
+      if (!wasShown(key)) setOpen(true);
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!campaign || !open) return;
+    const key = "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v5";
     const timer = window.setTimeout(() => {
       markShown(key);
       setOpen(false);
-    }, 8000);
+    }, 15_000);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [campaign?.year, campaign?.id, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -209,7 +137,7 @@ const SeasonalCelebration = () => {
   }, [open]);
 
   if (!campaign) return null;
-  const key = "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v4";
+  const key = "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v5";
   const theme = campaign.month % 4;
   const collapse = () => {
     markShown(key);
