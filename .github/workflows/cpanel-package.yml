@@ -38,13 +38,13 @@ jobs:
       - name: Build production site
         env:
           VITE_SUPABASE_URL: https://sxsolthkxfavimitoowy.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzeHNvbHRoa3hmYXZpbWl0b293Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyNjcxNDcsImV4cCI6MjA4Njg0MzE0N30.H7dkzy1hh1L5kkLIviDtqSrR3rPfCXWoalJHNWv12fE
         run: npm run build
 
       - name: Restore static sitemap for Apache hosting
         env:
           VITE_SUPABASE_URL: https://sxsolthkxfavimitoowy.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzeHNvbHRoa3hmYXZpbWl0b293Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyNjcxNDcsImV4cCI6MjA4Njg0MzE0N30.H7dkzy1hh1L5kkLIviDtqSrR3rPfCXWoalJHNWv12fE
         run: |
           bunx tsx scripts/generate-sitemap.ts
           cp public/sitemap.xml dist/sitemap.xml
