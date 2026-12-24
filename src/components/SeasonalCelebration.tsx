@@ -90,6 +90,37 @@ function islamicDateForGregorian(date: Date): { month: number; day: number } | n
 nd((item) => item.dateKey === today) ?? null;
 }
 
+function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
+ const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Abidjan",year:"numeric"}).formatToParts(now).map(x=>[x.type,x.value]));
+ const y=Number(p.year),ms=now.getTime(),list:(ActiveCelebration&{priority:number})[]=[];
+ const at=(d:Date,h:number,m=0,end=false)=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h,m,end?59:0,end?999:0));
+ const add=(id:string,title:string,message:string,start:Date,finish:Date,theme:string,priority:number)=>list.push({id,title,message,month:start.getUTCMonth()+1,day:start.getUTCDate(),year:start.getUTCFullYear(),dateKey:dateKey(start),startsAt:start.getTime(),endsAt:finish.getTime(),theme,priority} as ActiveCelebration&{priority:number});
+ const day=(d:Date,id:string,title:string,message:string)=>add(id,title,message,at(d,1),at(d,23,59,true),"standard",10);
+ const hijri=(yr:number,mo:number,dy:number)=>{for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy)return d;}return null;};
+ for(let yr=y-1;yr<=y+1;yr++){
+  add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),0),at(utcDate(yr,12,25),1),"christmas",110);
+  add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital vous remercie pour votre confiance et vous souhaite de beaux projets, de belles réussites et un avenir prospère.",at(utcDate(yr,12,26),1),at(utcDate(yr+1,1,1),1),"new-year",110);
+  add("new-year-wishes","Bonne année","Toute l’équipe AgriCapital vous adresse ses meilleurs vœux de santé, de réussite et de prospérité. Que cette nouvelle année soit porteuse de projets solides et de belles réalisations.",at(utcDate(yr,1,1),1),at(utcDate(yr,1,1),23,59,true),"new-year",115);
+  for(const e of fixedCelebrations)if(e.id!=="christmas"&&e.id!=="new-year")day(utcDate(yr,e.month,e.day),e.id,e.title,e.message);
+  const easter=easterSunday(yr);
+  add("christian-lent","Bon temps de Carême","Que ce temps de Carême soit pour chacun un chemin de paix, de partage, de prière et de solidarité. AgriCapital adresse ses pensées à toutes celles et ceux qui l’observent.",at(addDays(easter,-46),1),at(addDays(easter,-2),23,59,true),"christian-lent",100);
+  add("easter","Joyeuses fêtes de Pâques","Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe AgriCapital vous souhaite de belles fêtes.",at(addDays(easter,-1),1),at(addDays(easter,1),23,59,true),"easter",105);
+  const movable=[{id:"good-friday",title:"Vendredi saint",message:"En cette journée de recueillement, AgriCapital adresse ses pensées respectueuses à toutes les personnes qui observent cette célébration.",offset:-2},{id:"ascension",title:"Bonne fête de l’Ascension",message:"AgriCapital souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.",offset:39},{id:"pentecost",title:"Bonne fête de Pentecôte",message:"Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.",offset:49},{id:"whit-monday",title:"Bon lundi de Pentecôte",message:"AgriCapital vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.",offset:50}];
+  for(const e of movable)day(addDays(easter,e.offset),e.id,e.title,e.message);
+  const md=lastSundayOfMay(yr);day(md,"mothers-day","Bonne fête des Mères","À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : AgriCapital vous célèbre et vous souhaite une merveilleuse fête des Mères.");
+  const fd=nthWeekdayOfMonth(yr,6,0,3);day(fd,"fathers-day","Bonne fête des Pères","À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : AgriCapital vous souhaite une très belle fête des Pères.");
+  const rs=hijri(yr,9,1),ss=hijri(yr,10,1);
+  if(rs&&ss){
+   add("ramadan","Ramadan Moubarak","En ce mois béni de Ramadan, AgriCapital souhaite à toute la communauté musulmane un temps de foi, de patience, de solidarité et de paix. Que ce mois de jeûne et de partage apporte bénédictions et sérénité à chaque famille.",at(rs,1),at(addDays(ss,-1),23,59,true),"ramadan",120);
+   add("eid-al-fitr","Bonne fête de l’Aïd el-Fitr","À l’occasion de l’Aïd el-Fitr, AgriCapital souhaite une excellente fête à toute la communauté musulmane. Paix, partage et fraternité à toutes les familles.",at(addDays(ss,-1),1),at(addDays(ss,1),23,59,true),"eid",130);
+  }
+  const tab=hijri(yr,12,10);if(tab)add("eid-al-adha","Bonne fête de la Tabaski","À l’occasion de la Tabaski, AgriCapital adresse ses meilleurs vœux de paix, de partage et de solidarité à toute la communauté musulmane.",at(addDays(tab,-1),1),at(addDays(tab,1),23,59,true),"eid",130);
+  const iy=hijri(yr,1,1);if(iy)day(iy,"islamic-new-year","Bonne année musulmane","À l’occasion de la nouvelle année hégirienne, AgriCapital adresse ses meilleurs vœux de paix, de santé et de bénédictions à toute la communauté musulmane.");
+  const ma=hijri(yr,3,12);if(ma)day(addDays(ma,1),"maouloud","Bonne célébration du Maouloud","En cette journée de commémoration du Maouloud, AgriCapital adresse ses pensées respectueuses et ses vœux de paix à toute la communauté musulmane.");
+ }
+ return list.filter(e=>ms>=e.startsAt&&ms<=e.endsAt).sort((a,b)=>b.priority-a.priority)[0]??null;
+}
+
 function wasShown(key: string) {
   try { return window.sessionStorage.getItem(key) === "1"; } catch { return false; }
 }
