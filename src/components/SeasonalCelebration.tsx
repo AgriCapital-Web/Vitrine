@@ -87,9 +87,6 @@ function islamicDateForGregorian(date: Date): { month: number; day: number } | n
   }
 }
 
-nd((item) => item.dateKey === today) ?? null;
-}
-
 function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Abidjan",year:"numeric"}).formatToParts(now).map(x=>[x.type,x.value]));
  const y=Number(p.year),ms=now.getTime(),list:(ActiveCelebration&{priority:number})[]=[];
