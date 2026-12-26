@@ -14,7 +14,7 @@ type Celebration = {
 type ActiveCelebration = Celebration & { year: number; dateKey: string; startsAt: number; endsAt: number; theme: string };
 
 const fixedCelebrations: Celebration[] = [
-  { id: "new-year", title: "Bonne année", message: "Que cette nouvelle année ouvre la voie à de belles réalisations, à la santé et à la prospérité. Merci de faire grandir l’avenir avec AgriCapital.", category: "civil", month: 1, day: 1 },
+  { id: "new-year", title: "Bonne année", message: "Que cette nouvelle année ouvre la voie à de belles réalisations, à la santé et à la prospérité. Merci de suivre notre engagement pour une agriculture structurée et un développement durable.", category: "civil", month: 1, day: 1 },
   { id: "valentines-day", title: "Bonne Saint-Valentin", message: "En cette journée dédiée à l’amour et à l’affection, AgriCapital vous souhaite de beaux moments de partage avec ceux qui comptent.", category: "commercial", month: 2, day: 14 },
   { id: "womens-day", title: "Bonne Journée internationale des droits des femmes", message: "À toutes les femmes qui entreprennent, construisent, transmettent et font avancer nos communautés : honneur à votre courage et à votre contribution.", category: "international", month: 3, day: 8 },
   { id: "labour-day", title: "Bonne fête du Travail", message: "Nous célébrons le travail, le savoir-faire et l’engagement de toutes celles et ceux qui bâtissent l’avenir chaque jour. Bonne fête du Travail !", category: "civil", month: 5, day: 1 },
@@ -96,8 +96,8 @@ function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
  const hijri=(yr:number,mo:number,dy:number)=>{for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy)return d;}return null;};
  for(let yr=y-1;yr<=y+1;yr++){
   add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),0),at(utcDate(yr,12,25),1),"christmas",110);
-  add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital vous remercie pour votre confiance et vous souhaite de beaux projets, de belles réussites et un avenir prospère.",at(utcDate(yr,12,26),1),at(utcDate(yr+1,1,1),1),"new-year",110);
-  add("new-year-wishes","Bonne année","Toute l’équipe AgriCapital vous adresse ses meilleurs vœux de santé, de réussite et de prospérité. Que cette nouvelle année soit porteuse de projets solides et de belles réalisations.",at(utcDate(yr,1,1),1),at(utcDate(yr,1,1),23,59,true),"new-year",115);
+  add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital adresse ses salutations à ses visiteurs, partenaires et acteurs du monde agricole. Que cette nouvelle année soit porteuse de coopération, de progrès et de réalisations durables.",at(utcDate(yr,12,26),1),at(utcDate(yr+1,1,1),1),"new-year",110);
+  add("new-year-wishes","Bonne année","Toute l’équipe AgriCapital vous adresse ses meilleurs vœux. Que cette nouvelle année favorise les initiatives agricoles structurantes, les partenariats solides et les réalisations durables.",at(utcDate(yr,1,1),1),at(utcDate(yr,1,1),23,59,true),"new-year",115);
   for(const e of fixedCelebrations)if(e.id!=="christmas"&&e.id!=="new-year")day(utcDate(yr,e.month,e.day),e.id,e.title,e.message);
   const easter=easterSunday(yr);
   add("christian-lent","Bon temps de Carême","Que ce temps de Carême soit pour chacun un chemin de paix, de partage, de prière et de solidarité. AgriCapital adresse ses pensées à toutes celles et ceux qui l’observent.",at(addDays(easter,-46),1),at(addDays(easter,-2),23,59,true),"christian-lent",100);
@@ -147,7 +147,7 @@ const SeasonalCelebration = () => {
         setPosition(null);
         return;
       }
-      const nextKey = "agricapital-seasonal-" + active.year + "-" + active.id + "-v5";
+      const nextKey = "agricapital-seasonal-" + active.year + "-" + active.id + "-v6";
       setCampaign((current) => current?.year === active.year && current.id === active.id ? current : active);
       setLauncherVisible(true);
       if (activeKey !== nextKey) {
@@ -166,7 +166,7 @@ const SeasonalCelebration = () => {
 
   useEffect(() => {
     if (!campaign || !open) return;
-    const key = "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v5";
+    const key = "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v6";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         markShown(key);
@@ -184,7 +184,7 @@ const SeasonalCelebration = () => {
     };
   }, [campaign?.year, campaign?.id, open]);
 
-  const key = campaign ? "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v5" : "";
+  const key = campaign ? "agricapital-seasonal-" + campaign.year + "-" + campaign.id + "-v6" : "";
   const close = () => {
     if (key) markShown(key);
     setOpen(false);
@@ -266,11 +266,11 @@ const SeasonalCelebration = () => {
               })}
             </div>
             <div className="seasonal-brand"><img src="/Logo_AgriCapital_-V2-4.png" alt="AgriCapital" /></div>
-            <p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p>
+            <p className="seasonal-kicker">AGRICAPITAL · ENGAGÉS POUR L’AVENIR</p>
             <h2 id="seasonal-title">{campaign.title}</h2>
             <div className="seasonal-rule" />
             <p className="seasonal-message">{campaign.message}</p>
-            <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
+            <p className="seasonal-signature">Développer l’agriculture. Construire l’avenir.</p>
             <button type="button" className="seasonal-continue" onClick={close}>Continuer</button>
           </section>
         </div>
